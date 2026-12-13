@@ -41,7 +41,7 @@ struct Device {
     uint64_t button_logged = 0;
 };
 Device g_dev[kSources];
-uint64_t g_scan = 0;
+uint64_t g_scan = 0, g_failed_clear = 0;
 std::vector<SDL_JoystickID> g_failed[kSources];  // a device that would not open is skipped for that source
 
 const char* const kTargets[16] = {"a", "b", "x", "y", "black", "white", "lt", "rt", "up", "down", "left", "right",
@@ -83,6 +83,10 @@ void Scan() {
     uint64_t now = SDL_GetTicks();
     if (g_scan && now - g_scan < 1000) return;
     g_scan = now;
+    if (now - g_failed_clear > 30000) {  // a device that failed to open is tried again after a while
+        g_failed_clear = now;
+        for (auto& f : g_failed) f.clear();
+    }
     int count = 0;
     SDL_JoystickID* ids = SDL_GetJoysticks(&count);
     if (!ids) return;
@@ -113,8 +117,13 @@ void Scan() {
             Close(g_dev[s]);
         }
         if (!g_dev[s].js && want[s]) Open(g_dev[s], want[s], s);
-        if (!g_dev[s].js && want[s]) {  // it would not open: match everything again without it, at the next poll
-            for (Device& o : g_dev) Close(o);
+        if (!g_dev[s].js && want[s]) {
+            // it would not open: a device kept by an automatic source that this named source could use is matched
+            // again at the next poll; healthy devices otherwise keep their slots
+            for (int o = 0; o < kSources; o++)
+                if (o != s && g_dev[o].js && !g_name[s].empty() && g_name[o].empty() &&
+                    Contains(SDL_GetJoystickName(g_dev[o].js), g_name[s]))
+                    Close(g_dev[o]);
             g_scan = 0;
             return;
         }
