@@ -41,6 +41,7 @@ struct Device {
 };
 Device g_dev[kSources];
 uint64_t g_scan = 0;
+SDL_JoystickID g_failed[kSources] = {};  // a device that would not open is skipped for that source
 
 const char* const kTargets[16] = {"a", "b", "x", "y", "black", "white", "lt", "rt", "up", "down", "left", "right",
                                   "start", "back", "l3", "r3"};
@@ -63,6 +64,7 @@ void Close(Device& d) {
 void Open(Device& d, SDL_JoystickID id, int src) {
     d.js = SDL_OpenJoystick(id);
     if (!d.js) {
+        g_failed[src] = id;
         LOGR("hotas: cannot open device %u: %s", unsigned(id), SDL_GetError());
         return;
     }
@@ -87,7 +89,7 @@ void Scan() {
     // throttle never slips into the stick's place when the stick is unplugged
     SDL_JoystickID want[kSources] = {};
     auto eligible = [&](int s, SDL_JoystickID id) {
-        return !SDL_IsGamepad(id) && Contains(SDL_GetJoystickNameForID(id), g_name[s]);
+        return id != g_failed[s] && !SDL_IsGamepad(id) && Contains(SDL_GetJoystickNameForID(id), g_name[s]);
     };
     for (int s = 0; s < kSources; s++)  // devices already open keep their slot first
         for (int i = 0; i < count && !want[s]; i++)
@@ -153,6 +155,10 @@ void Load(const void* table) {
     g_name[0].clear();
     g_name[1].clear();
     g_scan = 0;
+    for (int s = 0; s < kSources; s++) {  // the devices are matched again against the new filters
+        Close(g_dev[s]);
+        g_failed[s] = 0;
+    }
     if (g_player > 4) g_player = 0;
     g_deadzone = std::min(g_deadzone, 90u);
     g_cfg.deadzone = int(g_deadzone);
