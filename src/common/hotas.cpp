@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -88,16 +89,17 @@ void Scan() {
     auto eligible = [&](int s, SDL_JoystickID id) {
         return !SDL_IsGamepad(id) && Contains(SDL_GetJoystickNameForID(id), g_name[s]);
     };
+    for (int s = 0; s < kSources; s++)  // devices already open keep their slot first
+        for (int i = 0; i < count && !want[s]; i++)
+            if (g_dev[s].js && ids[i] == g_dev[s].id && eligible(s, ids[i])) want[s] = ids[i];
     const int order[kSources] = {g_name[0].empty() && !g_name[1].empty() ? 1 : 0,
                                  g_name[0].empty() && !g_name[1].empty() ? 0 : 1};
-    for (int s : order) {
+    for (int s : order) {  // then named sources before automatic ones
         auto taken = [&](SDL_JoystickID id) {
             for (int o = 0; o < kSources; o++)
                 if (o != s && want[o] == id) return true;
             return false;
         };
-        for (int i = 0; i < count && !want[s]; i++)  // keep the device already open
-            if (g_dev[s].js && ids[i] == g_dev[s].id && eligible(s, ids[i]) && !taken(ids[i])) want[s] = ids[i];
         for (int i = 0; i < count && !want[s]; i++)
             if (eligible(s, ids[i]) && !taken(ids[i])) want[s] = ids[i];
     }
@@ -190,10 +192,16 @@ void Load(const void* table) {
                 int src = 0, btn = -1;
                 if (auto n = v.value<int64_t>()) btn = *n >= 0 && *n < kMaxButtons ? int(*n) : -1;
                 else if (auto s = v.value<std::string>()) {
-                    int d = 0, b = -1;
-                    if (std::sscanf(s->c_str(), "%d:%d", &d, &b) == 2 && d >= 1 && d <= kSources && b < kMaxButtons) {
-                        src = d - 1;
-                        btn = b;
+                    // "device:button", both whole numbers
+                    const char* e = s->data() + s->size();
+                    int d = 0, b = 0;
+                    auto r1 = std::from_chars(s->data(), e, d);
+                    if (r1.ec == std::errc() && r1.ptr < e && *r1.ptr == ':') {
+                        auto r2 = std::from_chars(r1.ptr + 1, e, b);
+                        if (r2.ec == std::errc() && r2.ptr == e && d >= 1 && d <= kSources && b >= 0 && b < kMaxButtons) {
+                            src = d - 1;
+                            btn = b;
+                        }
                     }
                 }
                 if (btn >= 0) g_cfg.buttons.push_back({target, src, btn});

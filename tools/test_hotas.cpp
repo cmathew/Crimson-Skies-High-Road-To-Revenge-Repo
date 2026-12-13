@@ -105,6 +105,8 @@ static void MapperTests() {
 static void LoadTests() {
     toml::table t = toml::parse(R"(
 [hotas]
+device = "abc"
+device2 = "def"
 hat_device = 99
 [hotas.axes.lx]
 axis = 0
@@ -113,15 +115,16 @@ center = 2147483647
 device = -2147483648
 axis = 1
 [hotas.buttons]
-a = [9999999999, -1, "7:3", "1:70", "2:3"]
+a = [9999999999, -1, "7:3", "1:70", "2:3junk", "2:99999999999", "2:3"]
 )");
     hotas::Load(&t);
     CHECK(hotas::g_cfg.axes[hotas::kLX].center == 0 && hotas::g_cfg.axes[hotas::kLX].max == 32767);
     CHECK(hotas::g_cfg.axes[hotas::kLY].src == -1 && hotas::g_cfg.hat_src == -1);
     CHECK(hotas::g_cfg.buttons.size() == 1 && hotas::g_cfg.buttons[0].src == 1 && hotas::g_cfg.buttons[0].button == 3);
+    CHECK(hotas::g_name[0] == "abc" && hotas::g_name[1] == "def");
     toml::table none;
     hotas::Load(&none);  // no [hotas]: defaults again, filters cleared
-    CHECK(hotas::g_cfg.buttons.size() == 10 && hotas::g_name[0].empty());
+    CHECK(hotas::g_cfg.buttons.size() == 10 && hotas::g_name[0].empty() && hotas::g_name[1].empty());
 }
 
 static void SdlTests() {
