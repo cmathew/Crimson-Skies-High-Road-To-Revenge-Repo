@@ -312,3 +312,7 @@ Seen once, in mission 2 after the AA gun fix. One core busy. lldb on the frozen 
 The SDK's `GetExitCodeThread` path is fine: `MarkExited` sets the thread object's signal state at `+4`,
 which XAPI reads. It doesn't write the exit code at `+0x120` (XAPI reads it as the exit code). Harmless here,
 but worth fixing if a title checks codes.
+
+## Xbox saves (issue #18)
+
+Saves are signed with HMAC-SHA1 under the XBE certificate's signature key; the runtime exported a zero key. Fixed in the SDK fork (`savesig.cpp`), old saves migrated with a backup. Details and the import steps: `docs/xbox-saves.md`.
