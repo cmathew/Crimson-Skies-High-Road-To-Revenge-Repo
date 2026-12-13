@@ -1,0 +1,221 @@
+// Flight sticks and HOTAS (hotas_player 1-4, off by default). The game only reads Xbox controllers, so a stick that
+// SDL knows only as a plain joystick (no gamepad mapping: that is every HOTAS) is read here and added to that player's
+// report; the mapping itself is hotas_map.h. A stick, throttle and pedals that are one USB device or two work: source
+// 1 is the stick, source 2 a second device. Axis and button numbers differ per device, so the log lists each device
+// and the first move of every axis and button ("hotas: stick axis 3 moved"); bindings are in the settings file's
+// [hotas] table (docs/hotas.md). Pads SDL has a mapping for stay on the normal controller path.
+#include "hotas.h"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <mutex>
+#include <string>
+#include <toml++/toml.hpp>
+
+#include "core/log.h"
+#include "hotas_map.h"
+
+namespace hotas {
+
+uint32_t g_player = 0;
+uint32_t g_deadzone = 8;
+
+namespace {
+
+std::mutex g_lock;
+Config g_cfg = Defaults();
+std::string g_name[kSources];  // [hotas] device / device2: part of the device's name (empty: automatic)
+
+struct Device {
+    SDL_Joystick* js = nullptr;
+    SDL_JoystickID id = 0;
+    int16_t first[kMaxAxes] = {};
+    bool axis_logged[kMaxAxes] = {};
+    uint64_t button_logged = 0;
+};
+Device g_dev[kSources];
+uint64_t g_scan = 0;
+
+const char* const kTargets[16] = {"a", "b", "x", "y", "black", "white", "lt", "rt", "up", "down", "left", "right",
+                                  "start", "back", "l3", "r3"};
+const char* const kAxisNames[kAxisTargets] = {"lx", "ly", "rx", "ry", "lt", "rt"};
+
+bool Contains(const char* hay, const std::string& needle) {
+    if (needle.empty()) return true;
+    std::string h = hay ? hay : "";
+    for (char& c : h) c = char(std::tolower((unsigned char)c));
+    std::string n = needle;
+    for (char& c : n) c = char(std::tolower((unsigned char)c));
+    return h.find(n) != std::string::npos;
+}
+
+void Close(Device& d) {
+    if (d.js) SDL_CloseJoystick(d.js);
+    d = Device{};
+}
+
+void Open(Device& d, SDL_JoystickID id, int src) {
+    d.js = SDL_OpenJoystick(id);
+    if (!d.js) {
+        LOGR("hotas: cannot open device %u: %s", unsigned(id), SDL_GetError());
+        return;
+    }
+    d.id = id;
+    for (int i = 0; i < kMaxAxes && i < SDL_GetNumJoystickAxes(d.js); i++) d.first[i] = SDL_GetJoystickAxis(d.js, i);
+    const char* n = SDL_GetJoystickName(d.js);
+    LOGR("hotas: %s found: %s (%04x:%04x), %d axes, %d buttons, %d hats", src == 0 ? "stick" : "second device",
+         n ? n : "", SDL_GetJoystickVendor(d.js), SDL_GetJoystickProduct(d.js), SDL_GetNumJoystickAxes(d.js),
+         SDL_GetNumJoystickButtons(d.js), SDL_GetNumJoystickHats(d.js));
+}
+
+// once a second: the joysticks SDL has no gamepad mapping for, matched to the two sources; opens and closes as they
+// come and go
+void Scan() {
+    uint64_t now = SDL_GetTicks();
+    if (g_scan && now - g_scan < 1000) return;
+    g_scan = now;
+    int count = 0;
+    SDL_JoystickID* ids = SDL_GetJoysticks(&count);
+    if (!ids) return;
+    SDL_JoystickID want[kSources] = {};
+    for (int s = 0; s < kSources; s++) {
+        for (int i = 0; i < count && !want[s]; i++) {
+            if (SDL_IsGamepad(ids[i]) || (s == 1 && ids[i] == want[0])) continue;
+            if (Contains(SDL_GetJoystickNameForID(ids[i]), g_name[s])) want[s] = ids[i];
+        }
+    }
+    SDL_free(ids);
+    for (int s = 0; s < kSources; s++) {
+        if (g_dev[s].js && g_dev[s].id != want[s]) {
+            LOGR("hotas: %s unplugged", s == 0 ? "stick" : "second device");
+            Close(g_dev[s]);
+        }
+        if (!g_dev[s].js && want[s]) Open(g_dev[s], want[s], s);
+    }
+}
+
+void Read(int s, Reading& r) {
+    Device& d = g_dev[s];
+    if (!d.js || !SDL_JoystickConnected(d.js)) return;
+    r.present = true;
+    r.axes = std::min(SDL_GetNumJoystickAxes(d.js), kMaxAxes);
+    for (int i = 0; i < r.axes; i++) {
+        r.axis[i] = SDL_GetJoystickAxis(d.js, i);
+        if (!d.axis_logged[i] && std::abs(int(r.axis[i]) - int(d.first[i])) > 16000) {
+            d.axis_logged[i] = true;
+            LOGR("hotas: %s axis %d moved (%d to %d)", s == 0 ? "stick" : "second device", i, d.first[i], r.axis[i]);
+        }
+    }
+    int nb = std::min(SDL_GetNumJoystickButtons(d.js), kMaxButtons);
+    for (int i = 0; i < nb; i++)
+        if (SDL_GetJoystickButton(d.js, i)) {
+            r.buttons |= 1ull << i;
+            if (!(d.button_logged >> i & 1)) {
+                d.button_logged |= 1ull << i;
+                LOGR("hotas: %s button %d pressed", s == 0 ? "stick" : "second device", i);
+            }
+        }
+    if (SDL_GetNumJoystickHats(d.js) > 0) r.hat = SDL_GetJoystickHat(d.js, 0);
+}
+
+int TargetIndex(const std::string& s) {
+    for (int i = 0; i < 16; i++)
+        if (s == kTargets[i]) return i;
+    return -1;
+}
+
+}  // namespace
+
+void Load(const void* table) {
+    const auto& t = *static_cast<const toml::table*>(table);
+    const toml::table* h = t["hotas"].as_table();
+    std::lock_guard lock(g_lock);
+    g_cfg = Defaults();
+    g_cfg.deadzone = int(g_deadzone);
+    if (!h) return;
+    g_name[0] = (*h)["device"].value_or(std::string());
+    g_name[1] = (*h)["device2"].value_or(std::string());
+    int hs = (*h)["hat_device"].value_or(1);  // 1 stick, 2 second device, 0 no hat
+    g_cfg.hat_src = hs - 1;
+    if (const toml::table* ax = (*h)["axes"].as_table()) {
+        for (int i = 0; i < kAxisTargets; i++) {
+            const toml::table* a = (*ax)[kAxisNames[i]].as_table();
+            if (!a) continue;
+            AxisBinding b;
+            b.src = int((*a)["device"].value_or(1)) - 1;
+            b.index = int((*a)["axis"].value_or(-1));
+            if (b.index < 0) b.src = -1;  // axis = -1 unbinds
+            b.invert = (*a)["invert"].value_or(false);
+            b.min = int((*a)["min"].value_or(-32768));
+            b.center = int((*a)["center"].value_or(0));
+            b.max = int((*a)["max"].value_or(32767));
+            g_cfg.axes[i] = b;
+        }
+    }
+    if (const toml::table* bt = (*h)["buttons"].as_table()) {
+        // a [hotas.buttons] table replaces the defaults whole: target = [button numbers], or "device:button" strings
+        g_cfg.buttons.clear();
+        for (const auto& [key, val] : *bt) {
+            int target = TargetIndex(std::string(key.str()));
+            const toml::array* arr = val.as_array();
+            if (target < 0 || !arr) continue;
+            for (const auto& v : *arr) {
+                int src = 0, btn = -1;
+                if (auto n = v.value<int64_t>()) btn = int(*n);
+                else if (auto s = v.value<std::string>()) {
+                    if (std::sscanf(s->c_str(), "%d:%d", &src, &btn) == 2) src -= 1;
+                }
+                if (btn >= 0) g_cfg.buttons.push_back({target, src, btn});
+            }
+        }
+    }
+}
+
+void Save(void* table) {
+    auto& t = *static_cast<toml::table*>(table);
+    std::lock_guard lock(g_lock);
+    toml::table h;
+    h.insert_or_assign("device", g_name[0]);
+    h.insert_or_assign("device2", g_name[1]);
+    h.insert_or_assign("hat_device", g_cfg.hat_src + 1);
+    toml::table ax;
+    for (int i = 0; i < kAxisTargets; i++) {
+        const AxisBinding& b = g_cfg.axes[i];
+        toml::table a;
+        a.insert_or_assign("device", b.src + 1 > 0 ? b.src + 1 : 1);
+        a.insert_or_assign("axis", b.src < 0 ? -1 : b.index);
+        a.insert_or_assign("invert", b.invert);
+        a.insert_or_assign("min", b.min);
+        a.insert_or_assign("center", b.center);
+        a.insert_or_assign("max", b.max);
+        ax.insert_or_assign(kAxisNames[i], std::move(a));
+    }
+    h.insert_or_assign("axes", std::move(ax));
+    toml::table bt;
+    // buttons: written as "device:button" strings so the file is explicit
+    for (int i = 0; i < 16; i++) {
+        toml::array arr;
+        for (const ButtonBinding& b : g_cfg.buttons)
+            if (b.target == i) arr.push_back(std::to_string(b.src + 1) + ":" + std::to_string(b.button));
+        if (arr.size()) bt.insert_or_assign(kTargets[i], std::move(arr));
+    }
+    h.insert_or_assign("buttons", std::move(bt));
+    t.insert_or_assign("hotas", std::move(h));
+}
+
+void Pad(int port, input::Pad& pad) {
+    if (g_player == 0 || port != int(std::min(g_player, 4u)) - 1) return;
+    std::lock_guard lock(g_lock);
+    Scan();
+    Reading r[kSources];
+    for (int s = 0; s < kSources; s++) Read(s, r[s]);
+    g_cfg.deadzone = int(g_deadzone);
+    Map(r, g_cfg, pad);
+}
+
+}  // namespace hotas

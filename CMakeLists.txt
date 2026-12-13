@@ -47,4 +47,6 @@ target_sources(CrimsonSkies PRIVATE third_party/miniz/miniz.c)
 target_include_directories(CrimsonSkies PRIVATE third_party/miniz)
 target_compile_definitions(CrimsonSkies PRIVATE MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ_NO_DEFLATE_APIS)
 target_link_libraries(CrimsonSkies PRIVATE d3d11 comdlg32 winhttp bcrypt)
+# SDL3's headers for the flight stick reader (src/common/hotas.cpp); the SDK links the static library
+target_include_directories(CrimsonSkies PRIVATE $<TARGET_PROPERTY:SDL3::SDL3-static,INTERFACE_INCLUDE_DIRECTORIES>)
 target_compile_definitions(CrimsonSkies PRIVATE CS_VERSION="${PROJECT_VERSION}")

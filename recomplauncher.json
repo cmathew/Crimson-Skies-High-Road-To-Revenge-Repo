@@ -305,6 +305,30 @@
       "defaults": { "mouse_sensitivity": "100" }
     },
     {
+      "id": "hotas_player", "label": "Flight stick / HOTAS", "group": "Controls",
+      "help": "A USB flight stick, throttle or pedals that Windows does not treat as a gamepad flies this player. Off by default. Axes and buttons are in the [hotas] table of settings.toml (docs/hotas.md); the log lists each device and which axis or button you moved.",
+      "choices": [
+        { "label": "Off", "set": { "hotas_player": "0" } },
+        { "label": "Player 1", "set": { "hotas_player": "1" } },
+        { "label": "Player 2", "set": { "hotas_player": "2" } },
+        { "label": "Player 3", "set": { "hotas_player": "3" } },
+        { "label": "Player 4", "set": { "hotas_player": "4" } }
+      ],
+      "defaults": { "hotas_player": "0" }
+    },
+    {
+      "id": "hotas_deadzone", "label": "Flight stick dead zone", "group": "Controls",
+      "help": "How far the stick must move before it counts, so a worn centre does not drift.",
+      "choices": [
+        { "label": "0%", "set": { "hotas_deadzone": "0" } },
+        { "label": "5%", "set": { "hotas_deadzone": "5" } },
+        { "label": "8%", "set": { "hotas_deadzone": "8" } },
+        { "label": "12%", "set": { "hotas_deadzone": "12" } },
+        { "label": "20%", "set": { "hotas_deadzone": "20" } }
+      ],
+      "defaults": { "hotas_deadzone": "8" }
+    },
+    {
       "id": "impulse_triggers", "label": "Impulse triggers", "group": "Controls",
       "help": "The trigger motors rumble with the game, on controllers that have them.",
       "choices": [

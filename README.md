@@ -90,6 +90,7 @@ texture filtering, texture packs, video upscaling, vsync, frame rate, FPS counte
 | `input_device` | 0 auto (keyboard, mouse and controller; the controller only vibrates when used last), 1 controller only, 2 keyboard and mouse (no controller rumble) |
 | `keyboard_player` | the player (1-4) the keyboard and mouse fly as; 2 to 4 for local split-screen beside controllers (a controller on the same player number shares that plane) |
 | `[controls]` | the keyboard and mouse bindings, set on the launcher's **Key bindings** page, including one key for each of the 14 aerial maneuvers |
+| `hotas_player`, `hotas_deadzone`, `[hotas]` | a USB flight stick, throttle or pedals (any joystick Windows does not treat as a gamepad) flies that player: 0 off (default), 1-4; the dead zone in percent. Axis and button numbers, a second device and calibration are in the `[hotas]` table: see `docs/hotas.md` |
 | `mouse_mode` | what moving the mouse does: 0 nothing (default: the keys steer, the mouse buttons fire), 1 the left stick (steer), 2 the right stick (roll, speed, maneuvers) |
 | `mouse_sensitivity`, `mouse_pitch` | how far the mouse pushes the stick; on the left stick, whether it pitches too |
 | `impulse_triggers` | Xbox One / Series trigger motors follow the guns, afterburner and crashes (on by default) |
