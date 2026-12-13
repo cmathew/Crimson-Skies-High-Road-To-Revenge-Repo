@@ -518,7 +518,11 @@ std::string Value(int row) {
         case kFpsCounter: return fps_overlay::g_show ? "On" : "Off";
         case kDevice: return kDevices[IndexOf(kDevices, kbm::g_device)].label;
         case kHotas: return kHotasPlayers[IndexOf(kHotasPlayers, hotas::g_player)].label;
-        case kHotasDead: return kHotasDeads[IndexOf(kHotasDeads, hotas::g_deadzone)].label;
+        case kHotasDead:  // a value from settings.toml between the presets shows as itself
+            for (const Choice& c : kHotasDeads)
+                if (c.value == hotas::g_deadzone) return c.label;
+            std::snprintf(b, sizeof b, "%u%%", hotas::g_deadzone);
+            return b;
         case kKeyPlayer: return kKeyPlayers[IndexOf(kKeyPlayers, kbm::g_player)].label;
         case kMouseMode: return kMouseModes[IndexOf(kMouseModes, kbm::g_mouse_mode)].label;
         case kMouse: return kMice[IndexOf(kMice, kbm::g_mouse ? kbm::g_mouse : 100)].label;

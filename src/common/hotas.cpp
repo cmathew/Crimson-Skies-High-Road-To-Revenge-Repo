@@ -82,12 +82,24 @@ void Scan() {
     int count = 0;
     SDL_JoystickID* ids = SDL_GetJoysticks(&count);
     if (!ids) return;
+    // a source that is open and still plugged in keeps its device; named sources pick before automatic ones, so a
+    // throttle never slips into the stick's place when the stick is unplugged
     SDL_JoystickID want[kSources] = {};
-    for (int s = 0; s < kSources; s++) {
-        for (int i = 0; i < count && !want[s]; i++) {
-            if (SDL_IsGamepad(ids[i]) || (s == 1 && ids[i] == want[0])) continue;
-            if (Contains(SDL_GetJoystickNameForID(ids[i]), g_name[s])) want[s] = ids[i];
-        }
+    auto eligible = [&](int s, SDL_JoystickID id) {
+        return !SDL_IsGamepad(id) && Contains(SDL_GetJoystickNameForID(id), g_name[s]);
+    };
+    const int order[kSources] = {g_name[0].empty() && !g_name[1].empty() ? 1 : 0,
+                                 g_name[0].empty() && !g_name[1].empty() ? 0 : 1};
+    for (int s : order) {
+        auto taken = [&](SDL_JoystickID id) {
+            for (int o = 0; o < kSources; o++)
+                if (o != s && want[o] == id) return true;
+            return false;
+        };
+        for (int i = 0; i < count && !want[s]; i++)  // keep the device already open
+            if (g_dev[s].js && ids[i] == g_dev[s].id && eligible(s, ids[i]) && !taken(ids[i])) want[s] = ids[i];
+        for (int i = 0; i < count && !want[s]; i++)
+            if (eligible(s, ids[i]) && !taken(ids[i])) want[s] = ids[i];
     }
     SDL_free(ids);
     for (int s = 0; s < kSources; s++) {
@@ -136,24 +148,34 @@ void Load(const void* table) {
     const toml::table* h = t["hotas"].as_table();
     std::lock_guard lock(g_lock);
     g_cfg = Defaults();
+    g_name[0].clear();
+    g_name[1].clear();
+    g_scan = 0;
+    if (g_player > 4) g_player = 0;
+    g_deadzone = std::min(g_deadzone, 90u);
     g_cfg.deadzone = int(g_deadzone);
     if (!h) return;
     g_name[0] = (*h)["device"].value_or(std::string());
     g_name[1] = (*h)["device2"].value_or(std::string());
-    int hs = (*h)["hat_device"].value_or(1);  // 1 stick, 2 second device, 0 no hat
-    g_cfg.hat_src = hs - 1;
+    int64_t hs = (*h)["hat_device"].value_or(int64_t(1));  // 1 stick, 2 second device, 0 no hat
+    g_cfg.hat_src = hs >= 0 && hs <= kSources ? int(hs) - 1 : -1;
     if (const toml::table* ax = (*h)["axes"].as_table()) {
         for (int i = 0; i < kAxisTargets; i++) {
             const toml::table* a = (*ax)[kAxisNames[i]].as_table();
             if (!a) continue;
             AxisBinding b;
-            b.src = int((*a)["device"].value_or(1)) - 1;
-            b.index = int((*a)["axis"].value_or(-1));
-            if (b.index < 0) b.src = -1;  // axis = -1 unbinds
+            int64_t dev = (*a)["device"].value_or(int64_t(1)), idx = (*a)["axis"].value_or(int64_t(-1));
+            if (dev < 1 || dev > kSources || idx < 0 || idx >= kMaxAxes) idx = -1;  // unbound
+            b.src = idx < 0 ? -1 : int(dev) - 1;
+            b.index = int(std::max<int64_t>(idx, 0));
             b.invert = (*a)["invert"].value_or(false);
-            b.min = int((*a)["min"].value_or(-32768));
-            b.center = int((*a)["center"].value_or(0));
-            b.max = int((*a)["max"].value_or(32767));
+            int64_t lo = (*a)["min"].value_or(int64_t(-32768)), mid = (*a)["center"].value_or(int64_t(0)),
+                    hi = (*a)["max"].value_or(int64_t(32767));
+            if (lo >= -32768 && hi <= 32767 && lo < mid && mid < hi) {  // else the full range
+                b.min = int(lo);
+                b.center = int(mid);
+                b.max = int(hi);
+            }
             g_cfg.axes[i] = b;
         }
     }
@@ -166,9 +188,13 @@ void Load(const void* table) {
             if (target < 0 || !arr) continue;
             for (const auto& v : *arr) {
                 int src = 0, btn = -1;
-                if (auto n = v.value<int64_t>()) btn = int(*n);
+                if (auto n = v.value<int64_t>()) btn = *n >= 0 && *n < kMaxButtons ? int(*n) : -1;
                 else if (auto s = v.value<std::string>()) {
-                    if (std::sscanf(s->c_str(), "%d:%d", &src, &btn) == 2) src -= 1;
+                    int d = 0, b = -1;
+                    if (std::sscanf(s->c_str(), "%d:%d", &d, &b) == 2 && d >= 1 && d <= kSources && b < kMaxButtons) {
+                        src = d - 1;
+                        btn = b;
+                    }
                 }
                 if (btn >= 0) g_cfg.buttons.push_back({target, src, btn});
             }
@@ -213,7 +239,9 @@ void Pad(int port, input::Pad& pad) {
     std::lock_guard lock(g_lock);
     Scan();
     Reading r[kSources];
+    SDL_LockJoysticks();  // one snapshot: no update or unplug between an axis and a button
     for (int s = 0; s < kSources; s++) Read(s, r[s]);
+    SDL_UnlockJoysticks();
     g_cfg.deadzone = int(g_deadzone);
     Map(r, g_cfg, pad);
 }

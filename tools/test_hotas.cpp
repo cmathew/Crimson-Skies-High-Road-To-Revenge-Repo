@@ -102,6 +102,28 @@ static void MapperTests() {
     CHECK(p.lx == 30000);
 }
 
+static void LoadTests() {
+    toml::table t = toml::parse(R"(
+[hotas]
+hat_device = 99
+[hotas.axes.lx]
+axis = 0
+center = 2147483647
+[hotas.axes.ly]
+device = -2147483648
+axis = 1
+[hotas.buttons]
+a = [9999999999, -1, "7:3", "1:70", "2:3"]
+)");
+    hotas::Load(&t);
+    CHECK(hotas::g_cfg.axes[hotas::kLX].center == 0 && hotas::g_cfg.axes[hotas::kLX].max == 32767);
+    CHECK(hotas::g_cfg.axes[hotas::kLY].src == -1 && hotas::g_cfg.hat_src == -1);
+    CHECK(hotas::g_cfg.buttons.size() == 1 && hotas::g_cfg.buttons[0].src == 1 && hotas::g_cfg.buttons[0].button == 3);
+    toml::table none;
+    hotas::Load(&none);  // no [hotas]: defaults again, filters cleared
+    CHECK(hotas::g_cfg.buttons.size() == 10 && hotas::g_name[0].empty());
+}
+
 static void SdlTests() {
     SDL_SetHint(SDL_HINT_JOYSTICK_THREAD, "0");
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -183,6 +205,7 @@ y = ["2:1"]
 
 int main() {
     MapperTests();
+    LoadTests();
     SdlTests();
     std::printf(g_fail ? "FAILED: %d\n" : "all hotas tests passed\n", g_fail);
     return g_fail != 0;
