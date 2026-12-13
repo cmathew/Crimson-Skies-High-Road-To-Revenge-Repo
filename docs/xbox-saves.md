@@ -32,6 +32,16 @@ The save folder name is derived from the player name by the game, so copy the fo
 
 Saves moved the other way (port to Xbox or xemu) now carry the real signature as well.
 
+## Experimental: the key may be wrong
+
+Codex's pre-release review (2026-12-13) pointed out that the Xbox kernel does not use the certificate's key as it
+stands: it derives `XboxSignatureKey` as HMAC-SHA1(`XboxCertificateKey`, certificate key), `XboxCertificateKey` being a
+fixed secret inside the kernel (Cxbx-Reloaded's `SetupPerTitleKeys` does this, with that secret left at zero). This
+build uses the certificate key directly, so saves from a real Xbox or xemu (which runs the real kernel) may still be
+refused, and the re-signing of this port's old saves would then need doing again with the derived key. Releases call
+this experimental. Fixing it needs the kernel's `XboxCertificateKey` (it can be read from the user's own BIOS dump;
+never download one) and a test with a real save.
+
 ## Not covered
 
 - Saves signed non-roamably (console HD key) cannot be verified anywhere else; this game does not use that mode.
