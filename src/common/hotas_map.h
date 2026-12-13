@@ -98,15 +98,15 @@ inline void Map(const Reading (&r)[kSources], const Config& c, input::Pad& p) {
     }
 }
 
-// the defaults: stick X/Y steer (left stick), twist or rudder rolls, the throttle axis is speed (right stick Y);
-// triggers and face buttons on the first buttons. Axis numbers differ per device: the log lists what moves.
+// the defaults: stick X/Y steer (left stick); roll and speed are unbound (a throttle lever read as roll would be
+// held at full roll: axis numbers differ per device, bind them in [hotas.axes]); triggers, face buttons, start, back
+// and the stick clicks on the first buttons. Axis numbers differ per device: the log lists what moves.
 inline Config Defaults() {
     Config c;
     c.axes[kLX] = {0, 0};
     c.axes[kLY] = {0, 1};
-    c.axes[kRX] = {0, 2};
     // [target, button]: trigger fire RT, secondary LT, boost Y, brake B, A, X, black, white, start, back
-    const int map[][2] = {{7, 0}, {6, 1}, {3, 2}, {1, 3}, {0, 4}, {2, 5}, {4, 6}, {5, 7}, {12, 8}, {13, 9}};
+    const int map[][2] = {{7, 0}, {6, 1}, {3, 2}, {1, 3}, {0, 4}, {2, 5}, {4, 6}, {5, 7}, {12, 8}, {13, 9}, {15, 10}, {14, 11}};
     for (auto& m : map) c.buttons.push_back({m[0], 0, m[1]});
     return c;
 }

@@ -42,6 +42,7 @@ struct Device {
 };
 Device g_dev[kSources];
 uint64_t g_scan = 0, g_failed_clear = 0;
+std::string g_listed;
 std::vector<SDL_JoystickID> g_failed[kSources];  // a device that would not open is skipped for that source
 
 const char* const kTargets[16] = {"a", "b", "x", "y", "black", "white", "lt", "rt", "up", "down", "left", "right",
@@ -90,6 +91,18 @@ void Scan() {
     int count = 0;
     SDL_JoystickID* ids = SDL_GetJoysticks(&count);
     if (!ids) return;
+    {  // every joystick SDL lists, whenever the list changes: "no stick found" is then explained in the log
+        std::string key;
+        for (int i = 0; i < count; i++) key += std::to_string(ids[i]) + ",";
+        if (key != g_listed) {
+            g_listed = key;
+            LOGR("hotas: on for player %u, SDL lists %d joystick(s)", g_player, count);
+            for (int i = 0; i < count; i++)
+                LOGR("hotas:   %s (%04x:%04x), %s", SDL_GetJoystickNameForID(ids[i]) ? SDL_GetJoystickNameForID(ids[i]) : "",
+                     SDL_GetJoystickVendorForID(ids[i]), SDL_GetJoystickProductForID(ids[i]),
+                     SDL_IsGamepad(ids[i]) ? "a gamepad (not used here)" : "a joystick");
+        }
+    }
     // a source that is open and still plugged in keeps its device; named sources pick before automatic ones, so a
     // throttle never slips into the stick's place when the stick is unplugged
     SDL_JoystickID want[kSources] = {};
@@ -238,16 +251,22 @@ void Load(const void* table) {
     }
 }
 
+// the settings file gets only what differs from the defaults, so a later default fix still reaches users who never
+// changed it (and a user who never used the feature gets no [hotas] table at all)
 void Save(void* table) {
     auto& t = *static_cast<toml::table*>(table);
     std::lock_guard lock(g_lock);
+    const Config def = Defaults();
     toml::table h;
-    h.insert_or_assign("device", g_name[0]);
-    h.insert_or_assign("device2", g_name[1]);
-    h.insert_or_assign("hat_device", g_cfg.hat_src + 1);
+    if (!g_name[0].empty()) h.insert_or_assign("device", g_name[0]);
+    if (!g_name[1].empty()) h.insert_or_assign("device2", g_name[1]);
+    if (g_cfg.hat_src != def.hat_src) h.insert_or_assign("hat_device", g_cfg.hat_src + 1);
     toml::table ax;
     for (int i = 0; i < kAxisTargets; i++) {
-        const AxisBinding& b = g_cfg.axes[i];
+        const AxisBinding &b = g_cfg.axes[i], &d = def.axes[i];
+        if (b.src == d.src && (b.src < 0 || (b.index == d.index && b.invert == d.invert && b.min == d.min &&
+                                             b.center == d.center && b.max == d.max)))
+            continue;
         toml::table a;
         a.insert_or_assign("device", b.src + 1 > 0 ? b.src + 1 : 1);
         a.insert_or_assign("axis", b.src < 0 ? -1 : b.index);
@@ -257,17 +276,23 @@ void Save(void* table) {
         a.insert_or_assign("max", b.max);
         ax.insert_or_assign(kAxisNames[i], std::move(a));
     }
-    h.insert_or_assign("axes", std::move(ax));
-    toml::table bt;
-    // buttons: written as "device:button" strings so the file is explicit
-    for (int i = 0; i < 16; i++) {
-        toml::array arr;
-        for (const ButtonBinding& b : g_cfg.buttons)
-            if (b.target == i) arr.push_back(std::to_string(b.src + 1) + ":" + std::to_string(b.button));
-        if (arr.size()) bt.insert_or_assign(kTargets[i], std::move(arr));
+    if (ax.size()) h.insert_or_assign("axes", std::move(ax));
+    bool same = g_cfg.buttons.size() == def.buttons.size();
+    for (size_t i = 0; same && i < def.buttons.size(); i++)
+        same = g_cfg.buttons[i].target == def.buttons[i].target && g_cfg.buttons[i].src == def.buttons[i].src &&
+               g_cfg.buttons[i].button == def.buttons[i].button;
+    if (!same) {
+        toml::table bt;
+        for (int i = 0; i < 16; i++) {
+            toml::array arr;
+            for (const ButtonBinding& b : g_cfg.buttons)
+                if (b.target == i) arr.push_back(std::to_string(b.src + 1) + ":" + std::to_string(b.button));
+            if (arr.size()) bt.insert_or_assign(kTargets[i], std::move(arr));
+        }
+        h.insert_or_assign("buttons", std::move(bt));
     }
-    h.insert_or_assign("buttons", std::move(bt));
-    t.insert_or_assign("hotas", std::move(h));
+    if (h.size()) t.insert_or_assign("hotas", std::move(h));
+    else t.erase("hotas");
 }
 
 void Pad(int port, input::Pad& pad) {

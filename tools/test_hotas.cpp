@@ -123,8 +123,14 @@ a = [9999999999, -1, "7:3", "1:70", "2:3junk", "2:99999999999", "2:3"]
     CHECK(hotas::g_cfg.buttons.size() == 1 && hotas::g_cfg.buttons[0].src == 1 && hotas::g_cfg.buttons[0].button == 3);
     CHECK(hotas::g_name[0] == "abc" && hotas::g_name[1] == "def");
     toml::table none;
-    hotas::Load(&none);  // no [hotas]: defaults again, filters cleared
-    CHECK(hotas::g_cfg.buttons.size() == 10 && hotas::g_name[0].empty() && hotas::g_name[1].empty());
+    hotas::Load(&none);
+    {  // defaults save nothing: a later default fix still reaches this user
+        toml::table out;
+        hotas::Save(&out);
+        CHECK(!out.contains("hotas"));
+    }
+    toml::table none2;  // no [hotas]: defaults again, filters cleared
+    CHECK(hotas::g_cfg.buttons.size() == 12 && hotas::g_name[0].empty() && hotas::g_name[1].empty());
 }
 
 static void SdlTests() {
