@@ -86,6 +86,12 @@ SOFTWARE.
 The launcher's window and Direct3D 11 device setup follow Dear ImGui's `example_win32_directx11` (MIT License,
 Copyright (c) 2014-2024 Omar Cornut; see `licenses/dear-imgui.txt`).
 
+## miniz 3.0.2
+
+The updater and the AI-cutscene setup unpack zips with [miniz](https://github.com/richgel999/miniz) (MIT,
+Copyright 2013-2014 RAD Game Tools and Valve Software, Copyright 2010-2014 Rich Geldreich and Tenacious Software
+LLC), vendored in `third_party/miniz/` with its LICENSE file.
+
 ## Projects studied (no code taken)
 
 These informed the work; nothing was copied from them unless listed above.

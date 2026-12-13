@@ -42,5 +42,9 @@ add_xbe_image(CrimsonSkies default.xbe game.toml ${GAME_PARTITIONS} game)
 
 # the pre-game launcher (src/common/launcher.cpp) draws with ImGui on Direct3D 11, before the game's window
 target_sources(CrimsonSkies PRIVATE ${imgui_SOURCE_DIR}/backends/imgui_impl_dx11.cpp)
+# miniz (MIT, third_party/miniz): the updater's unzip; no tar.exe under Wine/Proton
+target_sources(CrimsonSkies PRIVATE third_party/miniz/miniz.c)
+target_include_directories(CrimsonSkies PRIVATE third_party/miniz)
+target_compile_definitions(CrimsonSkies PRIVATE MINIZ_NO_ZLIB_COMPATIBLE_NAMES MINIZ_NO_DEFLATE_APIS)
 target_link_libraries(CrimsonSkies PRIVATE d3d11 comdlg32 winhttp bcrypt)
 target_compile_definitions(CrimsonSkies PRIVATE CS_VERSION="${PROJECT_VERSION}")
