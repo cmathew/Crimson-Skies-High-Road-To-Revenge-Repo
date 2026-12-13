@@ -98,7 +98,13 @@ void Scan() {
     };
     for (int s = 0; s < kSources; s++)  // devices already open keep their slot first
         for (int i = 0; i < count && !want[s]; i++)
-            if (g_dev[s].js && ids[i] == g_dev[s].id && eligible(s, ids[i])) want[s] = ids[i];
+            if (g_dev[s].js && ids[i] == g_dev[s].id && eligible(s, ids[i])) {
+                // an automatic slot gives the device up when an empty named slot matches it
+                bool needed = false;
+                for (int o = 0; o < kSources; o++)
+                    needed |= o != s && g_name[s].empty() && !g_name[o].empty() && !g_dev[o].js && eligible(o, ids[i]);
+                if (!needed) want[s] = ids[i];
+            }
     const int order[kSources] = {g_name[0].empty() && !g_name[1].empty() ? 1 : 0,
                                  g_name[0].empty() && !g_name[1].empty() ? 0 : 1};
     for (int s : order) {  // then named sources before automatic ones
@@ -122,6 +128,7 @@ void Scan() {
             // again at the next poll; healthy devices otherwise keep their slots
             for (int o = 0; o < kSources; o++)
                 if (o != s && g_dev[o].js && !g_name[s].empty() && g_name[o].empty() &&
+                    std::find(g_failed[s].begin(), g_failed[s].end(), g_dev[o].id) == g_failed[s].end() &&
                     Contains(SDL_GetJoystickName(g_dev[o].js), g_name[s]))
                     Close(g_dev[o]);
             g_scan = 0;
