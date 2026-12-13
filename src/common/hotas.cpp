@@ -113,6 +113,11 @@ void Scan() {
             Close(g_dev[s]);
         }
         if (!g_dev[s].js && want[s]) Open(g_dev[s], want[s], s);
+        if (!g_dev[s].js && want[s]) {  // it would not open: match everything again without it, at the next poll
+            for (Device& o : g_dev) Close(o);
+            g_scan = 0;
+            return;
+        }
     }
 }
 
