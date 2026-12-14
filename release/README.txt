@@ -19,6 +19,9 @@ First run
   2. Run CrimsonSkies.exe. The launcher opens. On its "Game" row, pick your disc image (.iso) or the extracted
      game's default.xbe, wherever it is. (Or put the .iso or the extracted files in the "assets" folder: the
      launcher finds them there by itself.)
+     Own the game in the Xbox app on Windows (Xbox Backward Compatibility)? Use the launcher's "Xbox Store version"
+     row instead: it finds the install and converts it once into assets\CrimsonSkies.iso (4.4 GB, a few minutes). It
+     reads the install only; nothing is changed there. Command line: CrimsonSkies.exe --import-store
   3. Pick your settings, then START GAME.
   4. The very first start translates the game's code for your PC, behind a progress window. It takes a few
      minutes (about 1 on an 8-core CPU), and only happens once (if you close it, the next start carries on).

@@ -33,6 +33,13 @@
         "note": "Downloads Real-ESRGAN (45 MB) and upscales the game's textures on your graphics card: a few minutes. Menus and the HUD stay as they are.",
         "args": ["--ai-textures"],
         "default": false
+      },
+      {
+        "id": "import_store",
+        "label": "Import the Xbox Store version",
+        "note": "If you own the game in the Xbox app on this PC: converts its install into the assets folder as CrimsonSkies.iso (4.4 GB, a few minutes), then pick that file as your disc. Windows only.",
+        "args": ["--import-store"],
+        "default": false
       }
     ]
   },

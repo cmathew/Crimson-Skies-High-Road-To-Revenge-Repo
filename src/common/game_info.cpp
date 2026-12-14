@@ -7,6 +7,7 @@
 #include "hotas.h"
 #include "kbm.h"
 #include "launcher.h"
+#include "store_job.h"
 #include "updater.h"
 #include "widescreen.h"
 
@@ -26,10 +27,10 @@
 namespace {
 // --game <path> or --game=<path>: the game for this run (a disc image, or the folder with default.xbe), for
 // launchers and shortcuts. It takes game_path's place; without it nothing changes.
-void GameArgument() {
+bool GameArgument() {
     int argc = 0;
     wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-    if (!argv) return;
+    if (!argv) return false;
     std::wstring path;
     for (int i = 1; i < argc; i++) {
         std::wstring a = argv[i];
@@ -37,16 +38,19 @@ void GameArgument() {
         else if (a.rfind(L"--game=", 0) == 0) path = a.substr(7);
     }
     LocalFree(argv);
-    if (path.empty()) return;
+    if (path.empty()) return false;
     int n = WideCharToMultiByte(CP_UTF8, 0, path.c_str(), int(path.size()), nullptr, 0, nullptr, nullptr);
     std::string utf8(n, '\0');
     WideCharToMultiByte(CP_UTF8, 0, path.c_str(), int(path.size()), utf8.data(), n, nullptr, nullptr);
     app::Get().game_path = utf8;
+    return true;
 }
 
 // the launcher first, which may change any setting; then what depends on the settings
 void Startup() {
-    GameArgument();
+    bool named = GameArgument();
+    if (store_job::Wanted()) std::exit(store_job::Run());  // --import-store: the Xbox Store conversion alone, no game
+    if (named) store_job::FromGameArgument(app::Get().game_path);  // --game named a Store package: imported first
     if (ai_movies::Wanted()) std::exit(ai_movies::Run());  // the setup step (AI cutscenes) alone, no game
     updater::Cleanup();  // what an update left: the previous version's files
     if (launcher::Wanted() && !launcher::Run()) std::exit(0);

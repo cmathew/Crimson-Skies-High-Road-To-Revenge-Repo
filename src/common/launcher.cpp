@@ -11,6 +11,8 @@
 #include "ai_movies.h"
 #include "hotas.h"
 #include "kbm.h"
+#include "store_job.h"
+#include "store_import.h"
 #include "updater.h"
 #include "widescreen.h"
 
@@ -189,7 +191,7 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kUpdate, kDisplayMode, kResolution, kAspect, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
            kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kRows };
 
 template <size_t N>
@@ -306,6 +308,7 @@ const char* Label(int row) {
     switch (row) {
         case kStart: return "START GAME";
         case kGame: return "Game";
+        case kStore: return "Xbox Store version";
         case kUpdate: return "Updates";
         case kDisplayMode: return "Display mode";
         case kResolution: return "Resolution";
@@ -363,6 +366,13 @@ const char* Note(int row) {
                 case app::GameProbe::OtherRelease: return "A different release than this build was made for: it may crash. Enter to pick another.";
                 default: return "Enter or a click: pick your disc image (.iso) or the extracted game's default.xbe.";
             }
+        case kStore: {
+            static std::string note;
+            if (store_job::Running()) note = store_job::Message() + "   Enter stops it.";
+            else if (store_job::Failed()) note = store_job::Message() + "   Enter: choose the DefaultPackage file yourself.";
+            else note = "Own the game from the Xbox app (PC)? Enter: finds it and makes a disc image in assets (4.4 GB, a few minutes), or pick its DefaultPackage file.";
+            return note.c_str();
+        }
         case kUpdate: {
             static std::string note;  // the returned pointer outlives this frame's call
             switch (updater::GetState()) {
@@ -449,6 +459,12 @@ std::string Value(int row) {
         case kGame:
             if (g_game.probe == app::GameProbe::Missing) return "Not found - choose...";
             return ShortPath(g_game.path, 44) + (g_game.probe == app::GameProbe::Match ? "" : "  (other release)");
+        case kStore:
+            if (store_job::Running()) {
+                std::snprintf(b, sizeof b, "Converting... %d%%", int(store_job::Progress() * 100));
+                return b;
+            }
+            return store_job::Failed() ? "Could not import - choose file" : "Import...";
         case kUpdate:
             switch (updater::GetState()) {
                 case updater::State::Checking: return "Checking...";
@@ -611,6 +627,42 @@ void Change(int row, int d) {
     app::Save();
 }
 
+// a file dialog for the Store package (DefaultPackage has no extension); the path, or empty
+std::filesystem::path BrowsePackage() {
+    wchar_t file[MAX_PATH] = {};
+    OPENFILENAMEW of{sizeof(of)};
+    of.hwndOwner = g_hwnd;
+    of.lpstrFilter = L"Xbox Store package (DefaultPackage)\0DefaultPackage\0All files\0*.*\0";
+    of.lpstrFile = file;
+    of.nMaxFile = MAX_PATH;
+    of.lpstrTitle = L"Choose the game's DefaultPackage file (in XboxGames\\<game>\\Content\\Game)";
+    of.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+    bool picked = GetOpenFileNameW(&of) != 0;
+    MSG m;  // the closing key or click must not reach the launcher (as in BrowseGame)
+    while (PeekMessageW(&m, g_hwnd, WM_KEYFIRST, WM_KEYLAST, PM_REMOVE)) {}
+    while (PeekMessageW(&m, g_hwnd, WM_MOUSEFIRST, WM_MOUSELAST, PM_REMOVE)) {}
+    ImGuiIO& io = ImGui::GetIO();
+    io.ClearEventsQueue();
+    io.ClearInputKeys();
+    io.ClearInputMouse();
+    g_input_cooldown = 15;
+    return picked ? std::filesystem::path(file) : std::filesystem::path();
+}
+
+// Enter or a click on Xbox Store version: stop a run, else import the install found on this PC, else ask for the file
+void StoreAction() {
+    if (store_job::Running()) {
+        store_job::Cancel();
+        return;
+    }
+    std::filesystem::path package;
+    auto found = store_import::FindInstalls();
+    // after a failed try the player picks the file: the one found may be the damaged one
+    if (!found.empty() && !store_job::Failed()) package = found.front();
+    else package = store_import::ResolvePackage(BrowsePackage());
+    if (!package.empty()) store_job::Start(package);
+}
+
 // Enter or a click on AI cutscenes: stop a run, else make what is missing, else switch them on or off
 void AiAction() {
     AiState st = Ai();
@@ -633,7 +685,7 @@ void AiTexAction() {
     }
 }
 
-bool HasOption(int row) { return row != kStart && row != kGame && row != kQuit && row != kBindings && row != kReset; }
+bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset; }
 
 // the second press of Reset settings; the launcher's own rows show the defaults at once
 void ResetSettings() {
@@ -911,12 +963,12 @@ Result Draw(int& sel, float scale) {
         if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) sel = r;
         if (r == sel) DrawHighlight(dl, a, b, fs, scale);
         float ty = a.y + (row_h - fs) / 2;
-        bool action = r == kStart || r == kGame || r == kQuit || r == kBindings || r == kUpdate || r == kReset ||
+        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset ||
                       r == kAiMovies || r == kAiTextures;
         ImU32 col = r == kStart ? (GameReady() ? kGold : kGrey) : r == sel ? kWhite : kGrey;
         dl->AddText(ImVec2(p0.x + pad, ty), r == kStart && r == sel ? kWhite : col, Label(r));
-        if (HasOption(r) || r == kGame || r == kBindings || (r == kReset && g_reset_armed)) {
-            std::string v = r == kBindings ? std::string(">") : r == sel && r != kGame && r != kReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
+        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || (r == kReset && g_reset_armed)) {
+            std::string v = r == kBindings ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
             float vw = ImGui::CalcTextSize(v.c_str()).x;
             ImU32 vc = r == kGame && g_game.probe != app::GameProbe::Match ? kAccent
                        : r == kUpdate && updater::GetState() == updater::State::Available ? kGold
@@ -935,8 +987,10 @@ Result Draw(int& sel, float scale) {
     if (accept) {
         if (sel == kStart && !GameReady()) sel = kGame;
         else if (sel == kStart && Updating()) sel = kUpdate;  // the update first: it may replace the compiler
+        else if (sel == kStart && store_job::Running()) sel = kStore;  // the import first: the game would start from a half image
         else if (sel == kStart) result = Result::Start;
         else if (sel == kGame && BrowseGame() && GameReady()) sel = kStart;  // next Enter starts the game
+        else if (sel == kStore) StoreAction();
         else if (sel == kQuit) result = Result::Quit;
         else if (sel == kBindings) OpenBindings();
         else if (sel == kUpdate) UpdateAction();
@@ -945,6 +999,16 @@ Result Draw(int& sel, float scale) {
         else if (sel == kReset && !g_reset_armed) g_reset_armed = true;
         else if (sel == kReset) ResetSettings();
         else Change(sel, 1);
+    }
+    // the import finished: the new image is the game
+    {
+        std::filesystem::path iso;
+        if (store_job::TakeDone(iso)) {
+            app::Get().game_path = Utf8(iso);
+            app::Save();
+            ProbeGame();
+            if (GameReady()) sel = kStart;
+        }
     }
     // starting the game or leaving stops the cutscene step: the game would share the graphics card with it
     if (result != Result::Pending && ai_movies::Running()) ai_movies::Stop();
@@ -1103,6 +1167,7 @@ bool Run() {
     dev->Release();
     DestroyWindow(hwnd);
     UnregisterClassW(wc.lpszClassName, inst);
+    store_job::Shutdown();  // a running import stops and cleans up its staging file
     app::Save();
     if (g_restart && !updater::Relaunch())
         MessageBoxW(nullptr, L"The update is installed. Start CrimsonSkies.exe again to play the new version.",
