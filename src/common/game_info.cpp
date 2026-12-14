@@ -7,6 +7,7 @@
 #include "hotas.h"
 #include "kbm.h"
 #include "launcher.h"
+#include "quit_box.h"
 #include "store_job.h"
 #include "updater.h"
 #include "widescreen.h"
@@ -57,9 +58,9 @@ void Startup() {
     frame_rate::Init();
 }
 
-// window messages: the FPS overlay's key and the cheat keys first, then the mouse
+// window messages: the quit box first, then the FPS overlay's key and the cheat keys, then the mouse
 bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
-    return fps_overlay::Message(hwnd, msg, wp, lp, result) || cheats::Message(hwnd, msg, wp, lp, result) ||
+    return quit_box::Message(hwnd, msg, wp, lp, result) || fps_overlay::Message(hwnd, msg, wp, lp, result) || cheats::Message(hwnd, msg, wp, lp, result) ||
            kbm::Message(hwnd, msg, wp, lp, result);
 }
 
@@ -77,13 +78,15 @@ void SaveMore(void* table) {
 void Pad(int port, input::Pad& pad) {
     hotas::Pad(port, pad);  // a flight stick first: the keyboard and mouse add to it
     kbm::Pad(port, pad);
+    quit_box::Pad(port, pad);  // may take the whole pad from the game
     feedback::Pad(port, pad);
 }
 
-// each frame's ImGui: the cursor rule, then the FPS overlay
+// each frame's ImGui: the cursor rule, then the FPS overlay and the quit box
 void Ui(double fps) {
     kbm::Ui();
     fps_overlay::Draw(fps);
+    quit_box::Draw();
 }
 
 // each rumble the game sets: none while the keyboard and mouse are in use, else the stronger crashes and triggers
