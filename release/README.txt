@@ -81,6 +81,10 @@ Settings (saved to settings.toml next to the program; the launcher writes it)
                               squeezed into the picture: 3D TVs, AR glasses) or full (each eye a whole
                               picture), and LeiaSR for glasses-free displays (Acer SpatialLabs, Samsung
                               Odyssey 3D; needs the maker's software with the LeiaSR runtime installed)
+                              3D is experimental. The author tested it on mission 1 and the menus; the
+                              LeiaSR output only on a Samsung Odyssey 3D, and we have not tested it. We tested
+                              side by side on an RTX-class PC. 3D draws the game twice, so it needs about twice
+                              the graphics power.
   3D depth                    how far apart the two eyes are
   Reset 3D depth              Enter: 3D depth, convergence and HUD depth back to their defaults
   Render resolution           of your screen's height; above 100% renders bigger and averages down (supersampling)
@@ -239,4 +243,5 @@ Credits and licenses
   AI cutscenes and textures are made with Real-ESRGAN by Xintao Wang et al. (https://github.com/xinntao/Real-ESRGAN, BSD-3-Clause
   models; its ncnn Vulkan program is MIT, built on Tencent's ncnn, BSD-3-Clause) and FFmpeg (https://ffmpeg.org,
   Gyan Doshi's Windows build), downloaded on your request and not part of this release.
+  The stereoscopic 3D mode was written by victoria4dx (pull requests on this project and on the SDK fork).
   Crimson Skies is a trademark of Microsoft; this project is not affiliated with or endorsed by Microsoft.

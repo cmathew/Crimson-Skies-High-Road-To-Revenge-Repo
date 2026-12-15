@@ -13,6 +13,10 @@ under the SDK's license and carries:
   [#25](https://github.com/TGP482/XboxXBERecomp/pull/25) by paulohenriquesn (Ratatouille port).
 - **`Busy` submits the batch in progress** from upstream pull request
   [#5](https://github.com/TGP482/XboxXBERecomp/pull/5) by yacineolivier-maker (Conker: Live & Reloaded port).
+- **Stereoscopic 3D** (each eye drawn from its own camera; side by side, over under and LeiaSR outputs; the 3D
+  keys, settings and launcher rows) by victoria4dx, from pull request
+  [#1](https://github.com/nacholuver1/XboxXBERecomp/pull/1) on the fork and
+  [#22](https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/pull/22) here. Experimental and off by default.
 - Fixes made for this game: setjmp continuations, empty directory masks, DirectSound position notifications and
   rolloff, texture refills between draws and texture-lock waits, the shadow sampler border in reversed depth,
   critical sections on host state, FXAA, supersampling, video upscaling, FSR 1 upscaling and sharpening, a 4:3
