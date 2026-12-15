@@ -12,6 +12,7 @@
 // Controller turns the keyboard and mouse off; Keyboard and mouse keeps the controller's rumble off.
 #include "kbm.h"
 #include "maneuver.h"
+#include "quit_box.h"
 
 #define NOMINMAX
 #include <windows.h>
@@ -240,14 +241,14 @@ bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* resu
             UINT size = sizeof ri;
             if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lp), RID_INPUT, &ri, &size, sizeof(RAWINPUTHEADER)) !=
                     UINT(-1) &&
-                ri.header.dwType == RIM_TYPEMOUSE && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
+                !quit_box::Open() && ri.header.dwType == RIM_TYPEMOUSE && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
                 g_dx += ri.data.mouse.lLastX;
                 g_dy += ri.data.mouse.lLastY;
             }
             return false;  // DefWindowProc cleans up
         }
         case WM_SETCURSOR:
-            if (LOWORD(lp) == HTCLIENT && Front()) {
+            if (LOWORD(lp) == HTCLIENT && Front() && !quit_box::Open()) {
                 SetCursor(nullptr);
                 *result = TRUE;
                 return true;
@@ -266,7 +267,7 @@ bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* resu
         default: {
             // the game in front: the cursor hidden (the game has no use for it, with any input_device), and kept in the
             // window while the keyboard and mouse are in use
-            bool hide = Front();
+            bool hide = Front() && !quit_box::Open();  // the box's buttons take clicks
             bool clip = hide && On();
             g_hide = hide;
             if (clip && !g_clipped) Clip(w, true);
@@ -301,7 +302,9 @@ void Pad(int port, input::Pad& p) {
     // every alt-tab, popup or relaunch whose new window didn't get the focus (reported on r/recomps by
     // Plenty_Group6674)
     p.connected = true;
-    if (!Front()) {
+    // behind the quit box too: its keys come as window messages, and no flight key or mouse motion may pick or
+    // confirm there or carry on after it
+    if (!Front() || quit_box::Open()) {
         g_sx = g_sy = 0;
         g_maneuvers.Reset();  // a maneuver doesn't carry on after the window comes back
         return;
