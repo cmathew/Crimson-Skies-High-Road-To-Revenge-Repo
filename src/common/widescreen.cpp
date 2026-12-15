@@ -65,6 +65,7 @@ static void NoteAnchors(const X86Context& ctx, const uint8_t* base, uint32_t out
     std::memcpy(corner, base + vp + 0x34, sizeof corner);
     for (uint32_t i = 0; i < 4; i++) std::memcpy(&m[i], base + ctx.ecx + 0x180 + i * 0x10, 4);
     gpu::State& s = d3d::State();
+    s.anchor_first = s.anchor_count;
     for (uint32_t i = 0; i < count; i++) {
         float p[3], at[2];
         std::memcpy(p, base + in + i * 12, sizeof p);
