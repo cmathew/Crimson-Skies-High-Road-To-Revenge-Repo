@@ -109,8 +109,8 @@ bool Message(void*, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
         }
     } else if (!ctrl || mode == stereo::kOff || (repeat && (wp == VK_F7 || wp == VK_F8)) || !Adjust(wp)) {
         return false;
-    } else if (!repeat) {
-        app::Save();
+    } else {
+        app::Save();  // each step of a held key too: the last one is what stays
     }
     *result = 0;
     return true;

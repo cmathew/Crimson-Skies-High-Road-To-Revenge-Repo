@@ -99,6 +99,30 @@
       "defaults": { "original_aspect": "false" }
     },
     {
+      "id": "stereo_mode", "label": "3D display", "group": "Display",
+      "help": "Stereoscopic 3D, each eye drawn from its own camera. Half side by side or over under for 3D TVs and AR glasses, full for a 32:9 output, LeiaSR for glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 turns it on and off in game.",
+      "choices": [
+        { "label": "Off", "set": { "stereo_mode": "\"off\"" } },
+        { "label": "Side by side (half)", "set": { "stereo_mode": "\"sbs\"" } },
+        { "label": "Side by side (full)", "set": { "stereo_mode": "\"sbs_full\"" } },
+        { "label": "Over under (half)", "set": { "stereo_mode": "\"ou\"" } },
+        { "label": "Over under (full)", "set": { "stereo_mode": "\"ou_full\"" } },
+        { "label": "LeiaSR (glasses-free)", "set": { "stereo_mode": "\"leiasr\"" } }
+      ],
+      "defaults": { "stereo_mode": "\"off\"" }
+    },
+    {
+      "id": "stereo_separation", "label": "3D depth", "group": "Display",
+      "help": "How far apart the two eyes are. In game: Ctrl+F1 and Ctrl+F2 change it, Ctrl+F8 resets the 3D depth settings.",
+      "choices": [
+        { "label": "Low", "set": { "stereo_separation": "10" } },
+        { "label": "Normal", "set": { "stereo_separation": "25" } },
+        { "label": "High", "set": { "stereo_separation": "40" } },
+        { "label": "Very high", "set": { "stereo_separation": "60" } }
+      ],
+      "defaults": { "stereo_separation": "25" }
+    },
+    {
       "id": "render_percent", "label": "Render resolution", "group": "Display",
       "help": "Of the output's height. Above 100% draws bigger and averages down (supersampling): sharper, and harder on the graphics card.",
       "choices": [

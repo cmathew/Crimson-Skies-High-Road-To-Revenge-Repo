@@ -51,6 +51,44 @@ The SDK's executables include these libraries (their licenses are in the release
 | Microsoft Visual C++ runtime (`msvcp140.dll`, `vcruntime140.dll`, `vcruntime140_1.dll`) | Visual Studio redistributable |
 | Microsoft shader compiler (`d3dcompiler_47.dll`, from the Windows SDK's `Redist\D3D` folder) | Windows SDK redistributable |
 
+## LeiaSR (Simulated Reality) SDK interfaces
+
+The `leiasr` output (`sdk/runtime/gpu/leiasr.cpp`) talks to the LeiaSR runtime that comes with the display maker's
+software (Acer SpatialLabs, Samsung Odyssey 3D). Nothing of the runtime is included or linked: it is loaded from
+its own installation only when that output is chosen. To call it, `leiasr.cpp` declares the few interfaces it uses
+(`IDX12Weaver1`, `IWeaverBase1`, `IDisplay`, `IDisplayManager`), with their functions in the runtime's order, and
+looks up five exported functions by their decorated names. Both come from the Simulated Reality SDK 1.34.10:
+
+- The declarations were written from its headers (`include/sr/weaver/dx12weaver.h`, `IWeaverBase.h`,
+  `management/srcontext.h`, `utility/commoninterfaces.h`, `world/display/display.h`). They were read from the
+  copy of the SDK in [bo3b/SR-lib](https://github.com/bo3b/SR-lib) (`SR-SDK-1.34.10`). Only the declarations
+  were retyped, cut to what is used; no SDK code or binaries are in this project.
+- The export names were read from the installed runtime's DLLs (`SimulatedRealityCore.dll`,
+  `SimulatedRealityDirectX.dll`, `SimulatedRealityDisplays.dll`) with Microsoft's `dumpbin`.
+
+The SDK's `License.txt` grants these terms:
+
+> Simulated Reality SDK
+>
+> Copyright 2025, Leia, Inc.
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+> documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+> the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+> permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+> the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+> THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+> TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
+
+The SDK folder also holds an `EULA.rtf`, a "Commercial License Agreement" from Leia, Inc. (28 January 2025) for the
+Simulated Reality software. The runtime itself stays under the terms it was installed with.
+
 ## darkuni's recomp menus
 
 The launcher (`src/common/launcher.cpp`) follows the layout and behaviour of the menus in
