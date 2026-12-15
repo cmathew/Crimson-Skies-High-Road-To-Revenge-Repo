@@ -8,6 +8,7 @@
 #include "kbm.h"
 #include "launcher.h"
 #include "quit_box.h"
+#include "stereo_keys.h"
 #include "store_job.h"
 #include "updater.h"
 #include "widescreen.h"
@@ -58,9 +59,11 @@ void Startup() {
     frame_rate::Init();
 }
 
-// window messages: the quit box first, then the FPS overlay's key and the cheat keys, then the mouse
+// window messages: the quit box first, then the 3D keys (some are Ctrl with a key of the others), the FPS overlay's
+// key and the cheat keys, then the mouse
 bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
-    return quit_box::Message(hwnd, msg, wp, lp, result) || fps_overlay::Message(hwnd, msg, wp, lp, result) || cheats::Message(hwnd, msg, wp, lp, result) ||
+    return quit_box::Message(hwnd, msg, wp, lp, result) || stereo_keys::Message(hwnd, msg, wp, lp, result) ||
+           fps_overlay::Message(hwnd, msg, wp, lp, result) || cheats::Message(hwnd, msg, wp, lp, result) ||
            kbm::Message(hwnd, msg, wp, lp, result);
 }
 
@@ -110,6 +113,7 @@ const app::GameInfo app::kGame = {
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its folders beside it.",
     .images = {{"default.xbe", "CrimsonSkies"}},  // each recompiled xbe and its exe, for title launches
     .options = {{"show_fps", &fps_overlay::g_show, nullptr},  // F2 toggles it in game
+                {"stereo_last_mode", nullptr, &stereo_keys::g_last_mode},  // the 3D output F11 turns back on
                 {"game_fps", nullptr, &frame_rate::g_fps},    // 30 (original) to 240
                 {"camera_sway", nullptr, &frame_rate::g_sway},  // turbulence sway of the camera, percent
                 {"launcher", &launcher::g_show, nullptr},     // the pre-game launcher

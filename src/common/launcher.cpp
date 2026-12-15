@@ -8,9 +8,12 @@
 // keyboard, mouse or controller. Drawn with Dear ImGui on Direct3D 11 in a window of its own, gone before the game's
 // opens. The device and window setup follow Dear ImGui's example_win32_directx11 (MIT License).
 #include "launcher.h"
+
+#include "gpu/stereo.h"
 #include "ai_movies.h"
 #include "hotas.h"
 #include "kbm.h"
+#include "stereo_keys.h"
 #include "store_job.h"
 #include "store_import.h"
 #include "updater.h"
@@ -175,6 +178,10 @@ const uint32_t kResolutions[][2] = {{0, 0},       {1280, 720},  {1600, 900},  {1
                                     {2560, 1440}, {3440, 1440}, {3840, 1600}, {3840, 2160}, {5120, 1440}};
 const Choice kRender[] = {{50, "50%"},  {75, "75%"},   {100, "100% (native)"}, {150, "150% (1.5x supersampling)"},
                           {200, "200% (2x supersampling)"}, {300, "300% (3x supersampling)"}};
+const Choice kStereos[] = {{stereo::kOff, "Off"}, {stereo::kSideBySide, "Side by side (half)"}, {stereo::kSideBySideFull, "Side by side (full)"},
+                           {stereo::kOverUnder, "Over under (half)"}, {stereo::kOverUnderFull, "Over under (full)"},
+                           {stereo::kLeiaSR, "LeiaSR (glasses-free)"}};
+const Choice kStereoDepths[] = {{10, "Low"}, {25, "Normal"}, {40, "High"}, {60, "Very high"}};
 const Choice kSharpens[] = {{0, "Off"}, {25, "25%"}, {50, "50%"}, {75, "75%"}, {100, "100%"}};
 const Choice kAniso[] = {{0, "Game default"}, {2, "2x"}, {4, "4x"}, {8, "8x"}, {16, "16x"}};
 const Choice kFps[] = {{30, "30 (original)"}, {60, "60"}, {120, "120"}, {144, "144"}, {165, "165"}, {240, "240"}};
@@ -191,7 +198,7 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
            kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kRows };
 
 template <size_t N>
@@ -315,6 +322,9 @@ const char* Label(int row) {
         case kAspect: return "Aspect ratio";
         case kRenderRes: return "Render resolution";
         case kAntiAlias: return "Anti-aliasing";
+        case kStereo: return "3D display";
+        case kStereoDepth: return "3D depth";
+        case kStereoReset: return "Reset 3D depth";
         case kUpscaler: return "Upscaling";
         case kSharpen: return "Sharpening";
         case kFiltering: return "Texture filtering";
@@ -393,6 +403,9 @@ const char* Note(int row) {
         case kAspect: return "Fill uses your screen's shape. Original 4:3 shows the game as on a 4:3 TV, bars at the sides.";
         case kRenderRes: return "Of the output height. Above 100% renders bigger and scales down: smooth edges, more GPU.";
         case kAntiAlias: return "FXAA smooths jagged edges for almost no cost. Pairs with supersampling.";
+        case kStereo: return "Stereoscopic 3D, for 3D TVs, AR glasses and glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 in game.";
+        case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
+        case kStereoReset: return "Enter: 3D depth, convergence and HUD depth back to their defaults. In game: Ctrl+F8.";
         case kUpscaler: return "FSR 1 upscales a frame stretched to the screen (below 100%, or widened) with sharp edges.";
         case kSharpen: return "FSR 1 sharpening of the final picture. Pairs with FXAA and render resolutions below 100%.";
         case kFiltering: return "Anisotropic filtering: sharper textures at an angle, like the ground below you.";
@@ -490,6 +503,16 @@ std::string Value(int row) {
         case kAspect: return s.original_aspect ? "Original 4:3" : "Fill the screen";
         case kRenderRes: return kRender[IndexOf(kRender, s.render_percent)].label;
         case kAntiAlias: return s.fxaa ? "FXAA" : "Off";
+        case kStereo: return kStereos[IndexOf(kStereos, s.stereo_mode)].label;
+        case kStereoDepth:  // a value set in game between the presets shows as itself
+            for (const Choice& c : kStereoDepths)
+                if (c.value == s.stereo_separation) return c.label;
+            std::snprintf(b, sizeof b, "%.1f%%", s.stereo_separation / 10.0);
+            return b;
+        case kStereoReset:  // what a reset changes
+            std::snprintf(b, sizeof b, "Depth %.1f%%, convergence %u, HUD %u%%", s.stereo_separation / 10.0,
+                          s.stereo_convergence, s.stereo_hud_depth);
+            return b;
         case kUpscaler: return s.fsr ? "FSR 1" : "Bilinear";
         case kSharpen: return kSharpens[IndexOf(kSharpens, s.sharpening)].label;
         case kFiltering: return kAniso[IndexOf(kAniso, s.aniso)].label;
@@ -573,6 +596,8 @@ void Change(int row, int d) {
         case kAspect: s.original_aspect = !s.original_aspect; break;
         case kRenderRes: s.render_percent = Step(kRender, s.render_percent, d); break;
         case kAntiAlias: s.fxaa = !s.fxaa; break;
+        case kStereo: s.stereo_mode = Step(kStereos, s.stereo_mode, d); break;
+        case kStereoDepth: s.stereo_separation = Step(kStereoDepths, s.stereo_separation, d); break;
         case kUpscaler: s.fsr = !s.fsr; break;
         case kSharpen: s.sharpening = Step(kSharpens, s.sharpening, d); break;
         case kFiltering: s.aniso = Step(kAniso, s.aniso, d); break;
@@ -685,7 +710,7 @@ void AiTexAction() {
     }
 }
 
-bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset; }
+bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset; }
 
 // the second press of Reset settings; the launcher's own rows show the defaults at once
 void ResetSettings() {
@@ -963,12 +988,12 @@ Result Draw(int& sel, float scale) {
         if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) sel = r;
         if (r == sel) DrawHighlight(dl, a, b, fs, scale);
         float ty = a.y + (row_h - fs) / 2;
-        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset ||
+        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset ||
                       r == kAiMovies || r == kAiTextures;
         ImU32 col = r == kStart ? (GameReady() ? kGold : kGrey) : r == sel ? kWhite : kGrey;
         dl->AddText(ImVec2(p0.x + pad, ty), r == kStart && r == sel ? kWhite : col, Label(r));
-        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || (r == kReset && g_reset_armed)) {
-            std::string v = r == kBindings ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
+        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || r == kStereoReset || (r == kReset && g_reset_armed)) {
+            std::string v = r == kBindings ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
             float vw = ImGui::CalcTextSize(v.c_str()).x;
             ImU32 vc = r == kGame && g_game.probe != app::GameProbe::Match ? kAccent
                        : r == kUpdate && updater::GetState() == updater::State::Available ? kGold
@@ -996,7 +1021,10 @@ Result Draw(int& sel, float scale) {
         else if (sel == kUpdate) UpdateAction();
         else if (sel == kAiMovies) AiAction();
         else if (sel == kAiTextures) AiTexAction();
-        else if (sel == kReset && !g_reset_armed) g_reset_armed = true;
+        else if (sel == kStereoReset) {
+            stereo_keys::ResetDepth();
+            app::Save();
+        } else if (sel == kReset && !g_reset_armed) g_reset_armed = true;
         else if (sel == kReset) ResetSettings();
         else Change(sel, 1);
     }

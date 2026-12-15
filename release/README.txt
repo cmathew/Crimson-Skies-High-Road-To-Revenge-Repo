@@ -61,6 +61,10 @@ Controls
                     PlayStation and Switch controllers work through SDL, with the game's rumble.
                     F2 shows or hides the FPS counter.
                     F12 saves a screenshot (PNG) in the screenshots folder next to the program.
+                    F11 turns stereoscopic 3D on and off; Ctrl+F11 changes its output. While it is on:
+                    Ctrl+F1/F2 less / more depth, Ctrl+F3/F4 closer / farther convergence,
+                    Ctrl+F5/F6 HUD nearer / deeper, Ctrl+F7 swaps the eyes,
+                    Ctrl+F8 resets depth, convergence and HUD to their defaults.
                     F5-F10 turn the cheats on and off while you play (see the cheat rows below).
                     To quit, hold Ctrl + Alt for 3 seconds, or Back + Start on a controller for 2 seconds,
                     and answer Yes. Alt+F4 quits without asking (in a window, the close button works too).
@@ -73,6 +77,12 @@ Settings (saved to settings.toml next to the program; the launcher writes it)
   Display mode, resolution    borderless, fullscreen or a window
   Aspect ratio                Fill the screen (default) uses your screen's shape; Original 4:3 shows the
                               game as on a 4:3 TV, with black bars at the sides
+  3D display                  Off (default), or stereoscopic 3D: side by side and over under, half (both eyes
+                              squeezed into the picture: 3D TVs, AR glasses) or full (each eye a whole
+                              picture), and LeiaSR for glasses-free displays (Acer SpatialLabs, Samsung
+                              Odyssey 3D; needs the maker's software with the LeiaSR runtime installed)
+  3D depth                    how far apart the two eyes are
+  Reset 3D depth              Enter: 3D depth, convergence and HUD depth back to their defaults
   Render resolution           of your screen's height; above 100% renders bigger and averages down (supersampling)
   Anti-aliasing               FXAA on the final image
   Upscaling                   FSR 1 (default): AMD's upscaler for a picture stretched to your screen

@@ -1,0 +1,50 @@
+# Stereoscopic 3D
+
+The renderer draws the game twice, once for each eye, from two cameras. Nothing is reconstructed from a depth buffer.
+
+## Outputs (`stereo_mode`)
+
+| Value | Output |
+|---|---|
+| `sbs` | side by side, both eyes squeezed into the frame: 3D TVs, projectors, most AR glasses |
+| `sbs_full` | side by side, a whole view in each half: a 32:9 output such as 3840x1080 |
+| `ou` | over under, both eyes squeezed into the frame |
+| `ou_full` | over under, a whole view in each half |
+| `leiasr` | woven for a glasses-free display by the LeiaSR runtime, which follows your eyes |
+
+For the squeezed and full outputs, set the display to its matching 3D mode.
+
+`leiasr` needs the LeiaSR runtime, which comes with the display's own software (Acer SpatialLabs, Samsung Odyssey 3D
+Hub), and the game's window on that display. Without the runtime the game says so and stays in 2D. On another display it
+shows the left eye's view.
+If the display is connected or switched on after the game started, press F11 twice.
+
+## Keys
+
+| Key | |
+|---|---|
+| F11 | 3D on and off |
+| Ctrl+F11 | next output |
+| Ctrl+F1 / Ctrl+F2 | separation: less / more depth |
+| Ctrl+F3 / Ctrl+F4 | convergence: the distance level with the screen, closer / farther |
+| Ctrl+F5 / Ctrl+F6 | HUD depth: at the screen / deeper |
+| Ctrl+F7 | swap the eyes |
+| Ctrl+F8 | separation, convergence and HUD depth back to their defaults (also in the launcher: Reset 3D depth) |
+
+F12 in 3D saves the pair of views, for LeiaSR too.
+
+## How it works
+
+- **Cameras.** After the title's vertex program, `StereoX` (`sdk/runtime/gpu/shaders.cpp`) adds
+  `separation * (w - convergence)` to clip x: a camera moved sideways with a sheared frustum, so there is no vertical
+  parallax and no keystone.
+- **Each eye's targets.** Colour, depth and every effect buffer exist once per eye (`kKeyRightEye` in
+  `sdk/runtime/gpu/d3d12.cpp`), so effects that read the frame back read their own eye's.
+- **Shadows.** A shadow map is drawn from the light, so it is rendered once and both eyes sample it. Its coordinates are
+  made from the vertex in the world, before the eye's shift, so a shadow stays on its surface in both eyes.
+- **Sky.** What is drawn without a depth buffer gets the parallax of infinity, however near the title models it.
+- **Markers.** Target brackets, objective markers and the aim point are 2D. They get the parallax of the point in the
+  world they mark (`NoteAnchors` in `src/common/widescreen.cpp`).
+- **Convergence.** The nearest distance is measured from the depth buffer on the GPU and read back a few frames later.
+
+3D draws everything in view twice, so it costs about twice the GPU time.

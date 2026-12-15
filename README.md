@@ -78,6 +78,13 @@ texture filtering, texture packs, video upscaling, vsync, frame rate, FPS counte
 | `show_fps` | FPS counter in the corner; **F2** toggles it in game |
 | `cheat_keys` | on by default: in game **F5** health, **F6** ammo, **F7** boost, **F8** planes, **F9** money, **F10** tokens turn each cheat on or off, with a note on screen (for this session; the launcher's rows are the start state) |
 | (key) | **F12** saves the picture, without the FPS counter, as a PNG in `screenshots\` beside the exe |
+| `stereo_mode` | stereoscopic 3D, each eye rendered from a camera of its own: `off` (default), `sbs` and `ou` (both eyes squeezed side by side or over under in one frame, for 3D TVs and AR glasses), `sbs_full` and `ou_full` (a whole view in each half of the output), `leiasr` (glasses-free displays with the LeiaSR runtime: Acer SpatialLabs, Samsung Odyssey 3D). **F11** turns it on and off, **Ctrl+F11** goes through the outputs. See [docs/STEREO_3D.md](docs/STEREO_3D.md). |
+| `stereo_separation` | how far apart the eyes are: the shift of the horizon in each eye, in tenths of a percent of half the picture's width (25 by default). **Ctrl+F1** / **Ctrl+F2** |
+| `stereo_convergence` | the distance that is level with the screen, in the game's units (14 by default, the player's plane). **Ctrl+F3** / **Ctrl+F4** |
+| `stereo_auto_convergence` | brings the convergence closer while something near fills the view, so it doesn't stand out of the screen too far (on by default) |
+| `stereo_hud_depth` | the HUD's depth in percent of the horizon's: 0 (default) is the screen. **Ctrl+F5** / **Ctrl+F6**. Target markers take the depth of their target. |
+| `stereo_swap_eyes` | swaps the left and right eye (off by default). **Ctrl+F7** |
+| (key) | **Ctrl+F8**, or the launcher's **Reset 3D depth** row, puts the separation, convergence and HUD depth back to their defaults |
 | `fxaa` | FXAA on the final image |
 | `fsr` | AMD FSR 1 upscaling (EASU) of a frame stretched to the output: below 100% render resolution, or the 4:3-wide frame widened to a wide screen (on by default); off is a bilinear stretch |
 | `sharpening` | AMD FSR 1 sharpening (RCAS) of the final image, 0 (off, default) to 100 |

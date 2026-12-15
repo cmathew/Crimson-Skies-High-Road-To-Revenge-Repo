@@ -16,6 +16,7 @@
 
 #include "app/app.h"
 #include "cpu/x86_context.h"
+#include "xdk/d3d8.h"
 
 namespace widescreen {
 uint32_t g_fov = 100;
@@ -51,8 +52,32 @@ static bool HudCaller(uint32_t ret) {
 // For those callers a point behind the camera is moved far off screen, so the bracket is drawn outside the frame.
 static bool BracketCaller(uint32_t ret) { return ret == 0x121189 || ret == 0x121490 || ret == 0x1215BD; }
 
+// Stereoscopic 3D: the renderer gives a marker the depth of what it marks, so it gets the points the markers were put
+// on, as they end up on the 640x480 screen, with their distance: clip w, the third column of the camera's matrix at
+// +0x174. The title draws its HUD on the thread this runs on, right after placing it
+static void NoteAnchors(const X86Context& ctx, const uint8_t* base, uint32_t out, uint32_t count) {
+    uint32_t in, vp;
+    int32_t corner[2];
+    float m[4];
+    std::memcpy(&in, base + ctx.esp + 8, 4);
+    std::memcpy(&vp, base + ctx.ecx + 0xE3C, 4);
+    if (!in || !vp) return;
+    std::memcpy(corner, base + vp + 0x34, sizeof corner);
+    for (uint32_t i = 0; i < 4; i++) std::memcpy(&m[i], base + ctx.ecx + 0x180 + i * 0x10, 4);
+    gpu::State& s = d3d::State();
+    s.anchor_first = s.anchor_count;
+    for (uint32_t i = 0; i < count; i++) {
+        float p[3], at[2];
+        std::memcpy(p, base + in + i * 12, sizeof p);
+        std::memcpy(at, base + out + i * 8, sizeof at);
+        float w = p[0] * m[0] + p[1] * m[1] + p[2] * m[2] + m[3];
+        if (!(w > 0)) continue;
+        s.anchors[s.anchor_count++ % stereo::kAnchors] = {float(corner[0]) + at[0], float(corner[1]) + at[1], w};
+    }
+}
+
 // at "ret 0x0C" (0x2B7A9) of 0x2B660: ecx = the camera, [esp] = the caller, [esp+4] = out, [esp+0xC] = count
-void Widescreen_HudProject(X86Context& ctx, uint8_t* base) {
+static void FitMarkers(X86Context& ctx, uint8_t* base) {
     uint32_t ret, out, count, vp;
     std::memcpy(&ret, base + ctx.esp, 4);
     if (!HudCaller(ret)) return;
@@ -95,6 +120,16 @@ void Widescreen_HudProject(X86Context& ctx, uint8_t* base) {
         x = c + (abs_x - c) / k - float(left);
         std::memcpy(base + out + i * 8, &x, 4);
     }
+}
+
+void Widescreen_HudProject(X86Context& ctx, uint8_t* base) {
+    uint32_t ret, out, count;
+    std::memcpy(&ret, base + ctx.esp, 4);
+    if (!HudCaller(ret)) return;
+    FitMarkers(ctx, base);
+    std::memcpy(&out, base + ctx.esp + 4, 4);
+    std::memcpy(&count, base + ctx.esp + 12, 4);
+    if (out && count <= 64 && app::Get().stereo_mode) NoteAnchors(ctx, base, out, count);
 }
 
 // before "call 0x5DD10" at 0x2D6DA: [esp] = the x scale (the push at 0x2D6D3), [esp+4] = the y scale

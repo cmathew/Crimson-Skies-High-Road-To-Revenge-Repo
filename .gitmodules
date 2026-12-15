@@ -1,4 +1,4 @@
 [submodule "sdk"]
 	path = sdk
-	url = https://github.com/nacholuver1/XboxXBERecomp.git
-	branch = crimson-skies
+	url = https://github.com/victoria4dx/Crimson-Skies-High-Road-To-Revenge-Repo-3D.git
+	branch = sdk-stereo-3d
