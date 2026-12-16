@@ -180,8 +180,10 @@ const Choice kRender[] = {{50, "50%"},  {75, "75%"},   {100, "100% (native)"}, {
                           {200, "200% (2x supersampling)"}, {300, "300% (3x supersampling)"}};
 const Choice kStereos[] = {{stereo::kOff, "Off"}, {stereo::kSideBySide, "Side by side (half)"}, {stereo::kSideBySideFull, "Side by side (full)"},
                            {stereo::kOverUnder, "Over under (half)"}, {stereo::kOverUnderFull, "Over under (full)"},
-                           {stereo::kLeiaSR, "LeiaSR (glasses-free)"}};
+                           {stereo::kLeiaSR, "LeiaSR (glasses-free)"},
+                           {stereo::kOpenXR, "VR headset (OpenXR, experimental)"}};
 const Choice kStereoDepths[] = {{10, "Low"}, {25, "Normal"}, {40, "High"}, {60, "Very high"}};
+const Choice kXrDepths[] = {{1, "Low"}, {3, "Normal"}, {6, "High"}, {10, "Very high"}};  // the headset needs far less
 const Choice kSharpens[] = {{0, "Off"}, {25, "25%"}, {50, "50%"}, {75, "75%"}, {100, "100%"}};
 const Choice kAniso[] = {{0, "Game default"}, {2, "2x"}, {4, "4x"}, {8, "8x"}, {16, "16x"}};
 const Choice kFps[] = {{30, "30 (original)"}, {60, "60"}, {120, "120"}, {144, "144"}, {165, "165"}, {240, "240"}};
@@ -505,12 +507,12 @@ std::string Value(int row) {
         case kAntiAlias: return s.fxaa ? "FXAA" : "Off";
         case kStereo: return kStereos[IndexOf(kStereos, s.stereo_mode)].label;
         case kStereoDepth:  // a value set in game between the presets shows as itself
-            for (const Choice& c : kStereoDepths)
-                if (c.value == s.stereo_separation) return c.label;
-            std::snprintf(b, sizeof b, "%.1f%%", s.stereo_separation / 10.0);
+            for (const Choice& c : s.stereo_mode == stereo::kOpenXR ? kXrDepths : kStereoDepths)
+                if (c.value == s.Separation()) return c.label;
+            std::snprintf(b, sizeof b, "%.1f%%", s.Separation() / 10.0);
             return b;
         case kStereoReset:  // what a reset changes
-            std::snprintf(b, sizeof b, "Depth %.1f%%, convergence %u, HUD %u%%", s.stereo_separation / 10.0,
+            std::snprintf(b, sizeof b, "Depth %.1f%%, convergence %u, HUD %u%%", s.Separation() / 10.0,
                           s.stereo_convergence, s.stereo_hud_depth);
             return b;
         case kUpscaler: return s.fsr ? "FSR 1" : "Bilinear";
@@ -597,7 +599,9 @@ void Change(int row, int d) {
         case kRenderRes: s.render_percent = Step(kRender, s.render_percent, d); break;
         case kAntiAlias: s.fxaa = !s.fxaa; break;
         case kStereo: s.stereo_mode = Step(kStereos, s.stereo_mode, d); break;
-        case kStereoDepth: s.stereo_separation = Step(kStereoDepths, s.stereo_separation, d); break;
+        case kStereoDepth:
+            s.Separation() = s.stereo_mode == stereo::kOpenXR ? Step(kXrDepths, s.Separation(), d) : Step(kStereoDepths, s.Separation(), d);
+            break;
         case kUpscaler: s.fsr = !s.fsr; break;
         case kSharpen: s.sharpening = Step(kSharpens, s.sharpening, d); break;
         case kFiltering: s.aniso = Step(kAniso, s.aniso, d); break;

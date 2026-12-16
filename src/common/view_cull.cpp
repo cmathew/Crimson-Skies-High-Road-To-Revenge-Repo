@@ -41,7 +41,7 @@ float Widen() {
     if (s < 1.0f) s = 1.0f;
     // in stereoscopic 3D each eye sees past the title's view on its own side
     const app::Settings& set = app::Get();
-    if (set.stereo_mode) s *= 1.0f + 4.0f * float(set.stereo_separation) / 1000.0f;
+    if (set.stereo_mode) s *= 1.0f + 4.0f * float(set.Separation()) / 1000.0f;
     return s;
 }
 }  // namespace

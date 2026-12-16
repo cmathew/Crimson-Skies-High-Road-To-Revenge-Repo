@@ -107,7 +107,8 @@
         { "label": "Side by side (full)", "set": { "stereo_mode": "\"sbs_full\"" } },
         { "label": "Over under (half)", "set": { "stereo_mode": "\"ou\"" } },
         { "label": "Over under (full)", "set": { "stereo_mode": "\"ou_full\"" } },
-        { "label": "LeiaSR (glasses-free)", "set": { "stereo_mode": "\"leiasr\"" } }
+        { "label": "LeiaSR (glasses-free)", "set": { "stereo_mode": "\"leiasr\"" } },
+        { "label": "VR headset (OpenXR, experimental)", "set": { "stereo_mode": "\"openxr\"" } }
       ],
       "defaults": { "stereo_mode": "\"off\"" }
     },
@@ -121,6 +122,17 @@
         { "label": "Very high", "set": { "stereo_separation": "60" } }
       ],
       "defaults": { "stereo_separation": "25" }
+    },
+    {
+      "id": "xr_separation", "label": "VR depth", "group": "Display",
+      "help": "How far apart the two eyes are in the VR headset (3D display set to VR headset). It needs far less than a monitor. In game: Ctrl+F1 and Ctrl+F2 change it, Ctrl+F8 resets it.",
+      "choices": [
+        { "label": "Low", "set": { "xr_separation": "1" } },
+        { "label": "Normal", "set": { "xr_separation": "3" } },
+        { "label": "High", "set": { "xr_separation": "6" } },
+        { "label": "Very high", "set": { "xr_separation": "10" } }
+      ],
+      "defaults": { "xr_separation": "3" }
     },
     {
       "id": "render_percent", "label": "Render resolution", "group": "Display",

@@ -29,6 +29,7 @@ const char* ModeLabel(uint32_t mode) {
         case stereo::kOverUnder: return "over under (half)";
         case stereo::kOverUnderFull: return "over under (full)";
         case stereo::kLeiaSR: return "LeiaSR (glasses-free)";
+        case stereo::kOpenXR: return "VR headset (OpenXR)";
         default: return "off";
     }
 }
@@ -36,7 +37,7 @@ const char* ModeLabel(uint32_t mode) {
 void ResetDepth() {
     const app::Settings defaults;
     app::Settings& s = app::Get();
-    s.stereo_separation = defaults.stereo_separation;
+    s.Separation() = s.stereo_mode == stereo::kOpenXR ? defaults.xr_separation : defaults.stereo_separation;  // the output in use
     s.stereo_convergence = defaults.stereo_convergence;
     s.stereo_auto_convergence = defaults.stereo_auto_convergence;
     s.stereo_hud_depth = defaults.stereo_hud_depth;
@@ -67,8 +68,8 @@ bool Adjust(uintptr_t key) {
     switch (key) {
         case VK_F1:
         case VK_F2:
-            Tune(s.stereo_separation, key == VK_F1 ? -1 : 1, 0, 100);
-            Tell("3D separation: %.1f%%", s.stereo_separation / 10.0);
+            Tune(s.Separation(), key == VK_F1 ? -1 : 1, 0, 100);
+            Tell("3D separation: %.1f%%", s.Separation() / 10.0);
             return true;
         case VK_F3:
         case VK_F4: {
@@ -85,6 +86,11 @@ bool Adjust(uintptr_t key) {
         case VK_F7:
             s.stereo_swap_eyes = !s.stereo_swap_eyes;
             app::PostNote(s.stereo_swap_eyes ? "3D eyes swapped" : "3D eyes as they should be");
+            return true;
+        case VK_F9:
+            if (s.stereo_mode != stereo::kOpenXR) return false;
+            stereo::g_xr_recenter = true;
+            app::PostNote("VR screen recentred");
             return true;
         case VK_F8:
             ResetDepth();
