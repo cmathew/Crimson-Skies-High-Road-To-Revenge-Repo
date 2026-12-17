@@ -184,6 +184,9 @@ const Choice kStereos[] = {{stereo::kOff, "Off"}, {stereo::kSideBySide, "Side by
                            {stereo::kOpenXR, "VR headset (OpenXR, experimental)"}};
 const Choice kStereoDepths[] = {{10, "Low"}, {25, "Normal"}, {40, "High"}, {60, "Very high"}};
 const Choice kXrDepths[] = {{1, "Low"}, {3, "Normal"}, {6, "High"}, {10, "Very high"}};  // the headset needs far less
+const Choice kXrHudSizes[] = {{40, "40%"}, {50, "50%"}, {60, "60%"}, {70, "70%"}, {80, "80%"}, {100, "Game size"}};
+const Choice kXrCamBacks[] = {{0, "Game distance"}, {6, "6"}, {12, "12"}, {16, "16"}, {24, "24"}, {40, "40"}};
+const Choice kXrEyeHeights[] = {{1080, "1080p"}, {1440, "1440p"}, {1800, "1800p"}, {2160, "2160p"}};
 const Choice kSharpens[] = {{0, "Off"}, {25, "25%"}, {50, "50%"}, {75, "75%"}, {100, "100%"}};
 const Choice kAniso[] = {{0, "Game default"}, {2, "2x"}, {4, "4x"}, {8, "8x"}, {16, "16x"}};
 const Choice kFps[] = {{30, "30 (original)"}, {60, "60"}, {120, "120"}, {144, "144"}, {165, "165"}, {240, "240"}};
@@ -200,7 +203,7 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
            kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kRows };
 
 template <size_t N>
@@ -327,6 +330,13 @@ const char* Label(int row) {
         case kStereo: return "3D display";
         case kStereoDepth: return "3D depth";
         case kStereoReset: return "Reset 3D depth";
+        case kXrHeadLook: return "VR head look";
+        case kXrLevel: return "VR level horizon";
+        case kXrHudLock: return "VR HUD stays with plane";
+        case kXrHudSize: return "VR HUD size";
+        case kXrCamBack: return "VR camera distance";
+        case kXrEyeHeight: return "VR picture sharpness";
+        case kXrBoost: return "VR afterburner effect";
         case kUpscaler: return "Upscaling";
         case kSharpen: return "Sharpening";
         case kFiltering: return "Texture filtering";
@@ -407,6 +417,13 @@ const char* Note(int row) {
         case kAntiAlias: return "FXAA smooths jagged edges for almost no cost. Pairs with supersampling.";
         case kStereo: return "Stereoscopic 3D, for 3D TVs, AR glasses and glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 in game.";
         case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
+        case kXrHeadLook: return "VR headset: your head turns the view of the world. Off keeps the floating screen. Experimental.";
+        case kXrLevel: return "With head look: the horizon stays level, only your head tilts it.";
+        case kXrHudLock: return "With head look: the HUD and radar stay with the plane, so you can turn your head and look at them.";
+        case kXrHudSize: return "With head look: how large the HUD is drawn. In game: Ctrl+Page Up / Page Down.";
+        case kXrCamBack: return "With head look: how far the chase camera is pulled back from the plane (game units). In game: Ctrl+Home / End.";
+        case kXrEyeHeight: return "With head look: the height of each eye's picture. Higher is sharper and heavier for the graphics card. Needs a restart.";
+        case kXrBoost: return "With head look: the afterburner lens effect, hidden by default because it is distracting in a headset.";
         case kStereoReset: return "Enter: 3D depth, convergence and HUD depth back to their defaults. In game: Ctrl+F8.";
         case kUpscaler: return "FSR 1 upscales a frame stretched to the screen (below 100%, or widened) with sharp edges.";
         case kSharpen: return "FSR 1 sharpening of the final picture. Pairs with FXAA and render resolutions below 100%.";
@@ -506,6 +523,19 @@ std::string Value(int row) {
         case kRenderRes: return kRender[IndexOf(kRender, s.render_percent)].label;
         case kAntiAlias: return s.fxaa ? "FXAA" : "Off";
         case kStereo: return kStereos[IndexOf(kStereos, s.stereo_mode)].label;
+        case kXrHeadLook: return s.xr_head_look ? "On" : "Off";
+        case kXrLevel: return s.xr_level_horizon ? "On" : "Off";
+        case kXrHudLock: return s.xr_hud_lock ? "On" : "Off";
+        case kXrHudSize:  // a value set in game between the presets shows as itself
+            for (const Choice& c : kXrHudSizes)
+                if (c.value == s.xr_hud_scale) return c.label;
+            return std::to_string(s.xr_hud_scale) + "%";
+        case kXrCamBack:
+            for (const Choice& c : kXrCamBacks)
+                if (c.value == s.xr_camera_back) return c.label;
+            return std::to_string(s.xr_camera_back);
+        case kXrEyeHeight: return kXrEyeHeights[IndexOf(kXrEyeHeights, s.xr_eye_height)].label;
+        case kXrBoost: return s.xr_boost_effect ? "Shown" : "Hidden";
         case kStereoDepth:  // a value set in game between the presets shows as itself
             for (const Choice& c : s.stereo_mode == stereo::kOpenXR ? kXrDepths : kStereoDepths)
                 if (c.value == s.Separation()) return c.label;
@@ -599,6 +629,13 @@ void Change(int row, int d) {
         case kRenderRes: s.render_percent = Step(kRender, s.render_percent, d); break;
         case kAntiAlias: s.fxaa = !s.fxaa; break;
         case kStereo: s.stereo_mode = Step(kStereos, s.stereo_mode, d); break;
+        case kXrHeadLook: s.xr_head_look = !s.xr_head_look; break;
+        case kXrLevel: s.xr_level_horizon = !s.xr_level_horizon; break;
+        case kXrHudLock: s.xr_hud_lock = !s.xr_hud_lock; break;
+        case kXrHudSize: s.xr_hud_scale = Step(kXrHudSizes, s.xr_hud_scale, d); break;
+        case kXrCamBack: s.xr_camera_back = Step(kXrCamBacks, s.xr_camera_back, d); break;
+        case kXrEyeHeight: s.xr_eye_height = Step(kXrEyeHeights, s.xr_eye_height, d); break;
+        case kXrBoost: s.xr_boost_effect = !s.xr_boost_effect; break;
         case kStereoDepth:
             s.Separation() = s.stereo_mode == stereo::kOpenXR ? Step(kXrDepths, s.Separation(), d) : Step(kStereoDepths, s.Separation(), d);
             break;
