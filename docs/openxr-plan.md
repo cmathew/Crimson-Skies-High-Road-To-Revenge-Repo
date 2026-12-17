@@ -145,3 +145,4 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 
 ### Wrap-up 2026-12-17
 Step 2 finished and committed (not pushed). See the memory note openxr-issue-23 and the commits f0468bd..e91e49e. Open: SteamVR/other headsets untested, HUD oval (16:9 picture on a near-square fov), HUD on its own layer (option B) not built, release version bump/notes, merge or PR left to the user.
+- 1.24.0 packaged (dist, gitignored), VirusTotal 0/68 exe and 0/58 loader, clean-folder first start 2026-12-17: unzipped, translated the game code, "game is ready" prompt, Start, intro movie plays. Not published yet.
