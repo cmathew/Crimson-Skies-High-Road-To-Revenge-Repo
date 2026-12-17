@@ -135,6 +135,78 @@
       "defaults": { "xr_separation": "3" }
     },
     {
+      "id": "xr_head_look", "label": "VR head look", "group": "Display",
+      "help": "VR headset only (experimental): turning your head turns the view of the world, the way you look around a cockpit. Off keeps the floating screen. Ctrl+F9 recentres.",
+      "choices": [
+        { "label": "On", "set": { "xr_head_look": "true" } },
+        { "label": "Off", "set": { "xr_head_look": "false" } }
+      ],
+      "defaults": { "xr_head_look": "false" }
+    },
+    {
+      "id": "xr_level_horizon", "label": "VR level horizon", "group": "Display",
+      "help": "With head look: the horizon stays level whatever the plane does, and only your head tilts it. Easier on the stomach.",
+      "choices": [
+        { "label": "On", "set": { "xr_level_horizon": "true" } },
+        { "label": "Off", "set": { "xr_level_horizon": "false" } }
+      ],
+      "defaults": { "xr_level_horizon": "true" }
+    },
+    {
+      "id": "xr_hud_scale", "label": "VR HUD size", "group": "Display",
+      "help": "With head look: how large the HUD (health, money, radar) is drawn, in percent of the picture. Smaller keeps it inside your view. In game: Ctrl+Page Up / Ctrl+Page Down.",
+      "choices": [
+        { "label": "40%", "set": { "xr_hud_scale": "40" } },
+        { "label": "50%", "set": { "xr_hud_scale": "50" } },
+        { "label": "60%", "set": { "xr_hud_scale": "60" } },
+        { "label": "70%", "set": { "xr_hud_scale": "70" } },
+        { "label": "80%", "set": { "xr_hud_scale": "80" } },
+        { "label": "Game size", "set": { "xr_hud_scale": "100" } }
+      ],
+      "defaults": { "xr_hud_scale": "60" }
+    },
+    {
+      "id": "xr_camera_back", "label": "VR camera distance", "group": "Display",
+      "help": "With head look: how far the chase camera is pulled back from the plane, in game units. Further away makes the plane look smaller. In game: Ctrl+Home / Ctrl+End.",
+      "choices": [
+        { "label": "Game default", "set": { "xr_camera_back": "0" } },
+        { "label": "Close", "set": { "xr_camera_back": "6" } },
+        { "label": "Medium", "set": { "xr_camera_back": "12" } },
+        { "label": "Far", "set": { "xr_camera_back": "20" } },
+        { "label": "Very far", "set": { "xr_camera_back": "30" } }
+      ],
+      "defaults": { "xr_camera_back": "12" }
+    },
+    {
+      "id": "xr_eye_height", "label": "VR picture sharpness", "group": "Display",
+      "help": "With head look: the size of the picture drawn for each eye. Higher is sharper and harder on the graphics card. Changes after a restart.",
+      "choices": [
+        { "label": "1080p", "set": { "xr_eye_height": "1080" } },
+        { "label": "1440p", "set": { "xr_eye_height": "1440" } },
+        { "label": "1800p", "set": { "xr_eye_height": "1800" } },
+        { "label": "2160p", "set": { "xr_eye_height": "2160" } }
+      ],
+      "defaults": { "xr_eye_height": "1800" }
+    },
+    {
+      "id": "xr_hud_lock", "label": "VR HUD stays with the plane", "group": "Display",
+      "help": "With head look: the HUD and radar stay with the plane, so you can turn your head and look up at them. Off: they follow your head.",
+      "choices": [
+        { "label": "Off", "set": { "xr_hud_lock": "false" } },
+        { "label": "On", "set": { "xr_hud_lock": "true" } }
+      ],
+      "defaults": { "xr_hud_lock": "false" }
+    },
+    {
+      "id": "xr_boost_effect", "label": "VR afterburner effect", "group": "Display",
+      "help": "With head look: the afterburner lens effect, hidden by default because it is distracting in a headset.",
+      "choices": [
+        { "label": "Hidden", "set": { "xr_boost_effect": "false" } },
+        { "label": "Shown", "set": { "xr_boost_effect": "true" } }
+      ],
+      "defaults": { "xr_boost_effect": "false" }
+    },
+    {
       "id": "render_percent", "label": "Render resolution", "group": "Display",
       "help": "Of the output's height. Above 100% draws bigger and averages down (supersampling): sharper, and harder on the graphics card.",
       "choices": [

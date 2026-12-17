@@ -98,3 +98,41 @@ Reviews: Fable and Codex consulted twice (agreed with the diagnoses); the final 
 Open: Codex review of the final diff; test on SteamVR runtime; second relaunch test (quit to menu) not seen in logs;
 head-driven camera (Phase 2) is a separate decision; docs/STEREO_3D.md, THIRD_PARTY_NOTICES, loader fetch with SHA-256 and
 bundling in the release, VirusTotal check; xr.cpp stats line is LOGR (fine); nothing committed.
+
+## Progress log, 2026-12-16 (phase 2, head look; branch `openxr-phase2-headlook`, nothing committed)
+
+Design: `docs/openxr-phase2-design.md` (approved). Built in a worktree; prototype behind `xr_head_look` (off by default).
+Done and checked:
+- 2D fake head sweeps (`CS_FAKE_HEAD_SWEEP`, `CS_FAKE_FOV`, `CS_FAKE_LEVEL`, trigger file `fakehead.go`): camera turns correctly at every angle; the game's own view box follows (it is built in camera space from the same matrix), no extra culling work needed.
+- Field of view read from the game camera: 60 degrees vertical at 4:3 (tangents 0.7698 x 0.5774), used for the layer's fov.
+- In the Quest 2 (Air Link, Meta): head turning left/right/180 correct; menus and pause on the floating screen (flight is detected with the sway hook); sway forced off in VR.
+Open: DOUBLE VISION in flight (near and far, fixed by closing one eye); not shear sign, eye swap or zero depth. Candidates (Fable + Codex, independent): per-eye orientation, vertical/roll mismatch, temporal doubling (60 Hz on 72), HUD/reticle fixation, runtime layer handling.
+Next headset run (short, seated, with stop word): read the log line `xr: eye orientations differ by ..`; F5 cycles tests (1, 0, -1, identical picture in both eyes); ideally a calibration grid sent to both swapchains.
+Review: Codex (high findings fixed: shown_ publication, tracking fallback, all-or-nothing head state, shear snapshot, placed_ gating, recenter once). Not fixed: leveling singularity in loops (test), flight-state invalidation on pause. Codex must be re-run on the final diff.
+Not started: step 2 (HUD on its own layer, markers re-projected), reticle placement (0xEC310 is moved off screen only), comfort vignette, settings rows in launcher/manifest/README, commit.
+
+## Progress log, 2026-12-16 late (double vision SOLVED; step 1 geometry works; step 2 needed)
+
+Cause of the double vision: Meta's PC runtime reports `fovMutable 0` and draws each eye with its OWN off-centre field of view (Quest 2: eye 0 -52/+45 deg, eye 1 -45/+52, up 48, down 50) whatever a layer declares. Pictures made for a shared symmetric view therefore land ~16 degrees apart. Found by a synthetic grid (identical pictures, four declared-fov variants: all double; a grid drawn for each eye's own fov: nearly single, cross showed as an "H" = small left-right offset left).
+Fix (built, tested in the headset by the user): the world picture is made for the located per-eye fov. One camera width/height (half tangents averaged over the eyes), plus a per-eye shift in the renderer (`stereo::g_xr_native`, added to the shear for all draws incl. HUD, markers) so each eye's frustum is its own; the layer declares the located fov. Result: single vision in flight, head turning right.
+Not settled: how big the world looks. At true angular scale the chase-camera plane fills ~1/3 of the picture (~30 degrees) and looks about 2x too large to the user; the user's visible window is ~+-35 degrees (3.5 grid lines of 10 degrees), the HUD sits at the picture's edges (+-48) and is out of view/too high. Pictures at the 2x test setting (Ctrl+F6, `CS_XR_ZOOM`) look "pixelated" (half the pixels per degree). Likely not a geometry error; it is the HUD (step 2) and camera distance/resolution choices. Test keys (all VR only, Ctrl+): F5 eye tests (1,0,-1, same picture, grid), F6 world size, F10 left-right trim, F9 recentre. Env: CS_XR_TEST (34 = grid cycle, 7 = native grid), CS_XR_ZOOM.
+Next: step 2 (HUD on its own layer, in view, size/distance setting), world size/pixel density option, left-right trim question ("H"), remove test modes, Codex loop on the final diff (not repeated since the high fixes), settings rows (launcher, manifest, README), commit sdk first then pointer. Untested: other headsets, SteamVR, inverted flight/loops with level horizon.
+
+## Progress log, 2026-12-17 (step 2: HUD in view; headset-tested by the user)
+
+Design: `docs/openxr-phase2-design.md` (step 2 section; option A "pull the HUD inward in the same picture" approved, B = own layer not built).
+Built and tested in the Quest 2 (Air Link, Meta runtime), all behind `xr_head_look`:
+- HUD pull-in: fixed-HUD draws scaled about the frame centre (`xr_hud_scale`, default 60; shader y scale `hud[2..3]`); markers, crosshair and the aiming ring stay with the world. User: "HUD readable, size 60 is good; radar and HUD good". Ctrl+PageUp/PageDown.
+- Camera pull-back `xr_camera_back` (view translation z += n units, default 12; user: "that distance is about right"). Ctrl+Home/End. The plane "too big" was the game's chase-camera distance at true angular size.
+- Picture size `xr_eye_height` (default 1800 -> 3200x1800; was 1080p, which gave ~11 pixels per degree vertically on a near-square fov). User asked for max resolution; 3200x1800 not yet judged for sharpness/fps (60 game fps observed at 2560x1440, 72 headset Hz).
+- Special moves (Immelman etc.) no longer drop to the floating screen: flight is now noted from the player's plane update (`Cheats_Plane`), not from the chase-camera sway hook. User: special moves look good.
+- Afterburner lens effect hidden in VR (`xr_boost_effect`, default off): a small 2D draw reading a rendered picture is skipped. User: better without. (The one-time log line never showed: LOG_FIRST may not reach the release log; judged by eye.)
+- Aiming reticle pulsed big/small and sat off target when small: the ring had no anchor, so it flipped between world and pulled-in HUD. Fable and Codex independently gave the same diagnosis; fix: record the 0xEC310 placement as an anchor (`widescreen.cpp`). User: "reticle is steady now".
+Not done: Codex review of this final diff (running 2026-12-17), "H" left-right offset (xr_trim still a test key), step-1 test keys/modes to remove (F5/F6/F10, CS_XR_TEST), in-app launcher rows (manifest and README rows done), HUD on its own layer (option B, only if wanted), HUD looks slightly oval (16:9 picture on a near-square fov; square eye picture would fix it but needs the menu quad and PresentAspect work), SteamVR and other headsets untested, nothing committed.
+
+### 2026-12-17 (late): HUD stays with the plane, sharper HUD textures
+- New setting `xr_hud_lock` (off by default; on in the test settings): the fixed HUD is moved to where the plane's forward direction lies in the head-turned picture (`stereo::g_xr_hud`, set in `head_look::Apply`, used in `FillStereoConstants`). Headset test: "all perfect" (HUD and radar stay with the plane, look up at them freely).
+- 18 Real-ESRGAN upscaled HUD textures in `textures/replacement` (brackets, reticle): user: "sharper now". Not yet reviewed by Codex: the lock change (small, renderer constants only).
+- Still open: Codex pass on the lock change, `xr_trim` (H offset), removing step-1 test keys, in-app launcher rows, commit (only on the user's word).
+- HUD lock Codex review: round 1 three findings (behind-the-viewer flip, stale offsets, per-draw atomics); first two fixed, third accepted (same design as native shear). Round 2: no issues. Fixes not re-run in the headset.
+- Headset check 2026-12-17: HUD slides out of view when turning far (fixed flip), 3200x1800 picture sharp and smooth.

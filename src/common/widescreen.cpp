@@ -11,6 +11,9 @@
 // narrows each of those draws back to its shape about the center.
 #include "widescreen.h"
 
+#include "core/log.h"
+#include "head_look.h"
+
 #include <cmath>
 #include <cstring>
 
@@ -51,6 +54,9 @@ static bool HudCaller(uint32_t ret) {
 // a little behind (its centre behind the camera plane, its sphere still in the wide view) left a bracket stuck there.
 // For those callers a point behind the camera is moved far off screen, so the bracket is drawn outside the frame.
 static bool BracketCaller(uint32_t ret) { return ret == 0x121189 || ret == 0x121490 || ret == 0x1215BD; }
+// The aiming reticle (0xEC310) has the same fault once the head looks away: its point is behind the camera and it is drawn
+// at the top edge. Moved far off screen like the brackets, but only while a head turn is applied
+static bool ReticleCaller(uint32_t ret) { return ret == 0xEC310; }
 
 // Stereoscopic 3D: the renderer gives a marker the depth of what it marks, so it gets the points the markers were put
 // on, as they end up on the 640x480 screen, with their distance: clip w, the third column of the camera's matrix at
@@ -125,6 +131,41 @@ static void FitMarkers(X86Context& ctx, uint8_t* base) {
 void Widescreen_HudProject(X86Context& ctx, uint8_t* base) {
     uint32_t ret, out, count;
     std::memcpy(&ret, base + ctx.esp, 4);
+    if (head_look::Active()) {  // which callers are left with "behind the camera" (-1, -1) while the head looks away
+        std::memcpy(&out, base + ctx.esp + 4, 4);
+        float x, y;
+        if (out) {
+            std::memcpy(&x, base + out, 4);
+            std::memcpy(&y, base + out + 4, 4);
+            static uint32_t seen[48];
+            static int n = 0;
+            if (x == -1.0f && y == -1.0f) {
+                bool known = false;
+                for (int i = 0; i < n; i++) known |= seen[i] == ret;
+                if (!known && n < 48) {
+                    seen[n++] = ret;
+                    LOGR("head: world-to-screen from %X gives behind-the-camera (-1,-1)", ret);
+                }
+            }
+        }
+    }
+    if (ReticleCaller(ret) && head_look::Active()) {
+        std::memcpy(&out, base + ctx.esp + 4, 4);
+        std::memcpy(&count, base + ctx.esp + 12, 4);
+        for (uint32_t i = 0; out && i < count && count <= 64; i++) {
+            float x, y;
+            std::memcpy(&x, base + out + i * 8, 4);
+            std::memcpy(&y, base + out + i * 8 + 4, 4);
+            if (x == -1.0f && y == -1.0f) {
+                const float far_off = -100000.0f;
+                std::memcpy(base + out + i * 8, &far_off, 4);
+                std::memcpy(base + out + i * 8 + 4, &far_off, 4);
+            }
+        }
+        // the ring's own placement counts as a world point too: the renderer then keeps its pieces where the world
+        // puts them, not pulled in toward the middle with the fixed HUD (VR head look)
+        if (out && count <= 64) NoteAnchors(ctx, base, out, count);
+    }
     if (!HudCaller(ret)) return;
     FitMarkers(ctx, base);
     std::memcpy(&out, base + ctx.esp + 4, 4);
@@ -134,8 +175,10 @@ void Widescreen_HudProject(X86Context& ctx, uint8_t* base) {
 
 // before "call 0x5DD10" at 0x2D6DA: [esp] = the x scale (the push at 0x2D6D3), [esp+4] = the y scale
 void Widescreen_Scale(X86Context& ctx, uint8_t* base) {
+    head_look::Apply(ctx, base);  // the head turns the view before its scales (src/common/head_look.cpp)
     float zoom = 100.0f / float(widescreen::Fov());
     float x = zoom * (4.0f / 3.0f) / app::PresentAspect(), y = zoom;  // 0.75 at 16:9, 0.57 at 21:9
+    head_look::Scales(ctx, base, x, y);  // a headset showing the world picks its own field of view
     std::memcpy(base + ctx.esp, &x, 4);
     std::memcpy(base + ctx.esp + 4, &y, 4);
 }

@@ -80,12 +80,52 @@ bool Adjust(uintptr_t key) {
         }
         case VK_F5:
         case VK_F6:
+            if (s.stereo_mode == stereo::kOpenXR && key == VK_F6) {  // VR: the world drawn wider (a test of the size the headset shows it at)
+                static const float steps[] = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 8.0f};
+                static int at = 3;  // the run starts at CS_XR_ZOOM 4
+                at = (at + 1) % 7;
+                stereo::g_xr_zoom = steps[at];
+                LOGR("xr: world size test %.2f", steps[at]);
+                Tell("VR world zoom-out: %.2f", steps[at]);
+                return true;
+            }
+            if (s.stereo_mode == stereo::kOpenXR && key == VK_F5) {  // VR: a test of the world layer's eye shift
+                int v = stereo::g_xr_shift.load();
+                v = v == 1 ? 0 : v == 0 ? -1 : v == -1 ? 2 : 1;
+                stereo::g_xr_shift = v;
+                LOGR("xr: eye test mode %d", v);
+                Tell("VR eye shift test: %.0f", v);
+                return true;
+            }
             Tune(s.stereo_hud_depth, key == VK_F5 ? -5 : 5, 0, 100);
             Tell("3D HUD depth: %.0f%%", s.stereo_hud_depth);
+            return true;
+        case VK_F10:
+            if (s.stereo_mode != stereo::kOpenXR) return false;
+            {  // VR: the left-right trim of the world pictures, to the eyes' real distance
+                static const float steps[] = {0.0f, 0.01f, 0.02f, 0.04f, -0.01f, -0.02f, -0.04f};
+                static int at = 0;
+                at = (at + 1) % 7;
+                stereo::g_xr_trim = steps[at];
+                LOGR("xr: eye trim %.2f", steps[at]);
+                Tell("VR eye trim: %.0f", steps[at] * 100);
+            }
             return true;
         case VK_F7:
             s.stereo_swap_eyes = !s.stereo_swap_eyes;
             app::PostNote(s.stereo_swap_eyes ? "3D eyes swapped" : "3D eyes as they should be");
+            return true;
+        case VK_HOME:
+        case VK_END:
+            if (s.stereo_mode != stereo::kOpenXR) return false;
+            Tune(s.xr_camera_back, key == VK_HOME ? 2 : -2, 0, 100);  // VR: the chase camera further from the plane
+            Tell("VR camera pulled back: %.0f units", s.xr_camera_back);
+            return true;
+        case VK_PRIOR:
+        case VK_NEXT:
+            if (s.stereo_mode != stereo::kOpenXR) return false;
+            Tune(s.xr_hud_scale, key == VK_PRIOR ? 5 : -5, 30, 100);  // VR: how large the HUD is drawn
+            Tell("VR HUD size: %.0f%%", s.xr_hud_scale);
             return true;
         case VK_F9:
             if (s.stereo_mode != stereo::kOpenXR) return false;

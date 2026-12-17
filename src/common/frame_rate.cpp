@@ -29,6 +29,7 @@
 #include "app/app.h"
 #include "cpu/x86_context.h"
 #include "frame_rate.h"
+#include "head_look.h"
 
 namespace frame_rate {
 uint32_t g_fps = 60;
@@ -91,7 +92,8 @@ void FrameRate_Dt(X86Context& ctx, uint8_t* base) {
 // frame rate (a nauseating circling at 144). Scaled by the frame time over 1/30 it matches the console's 30 fps.
 // camera_sway then scales it down further for players it makes motion sick (0 turns it off).
 void FrameRate_ViewSway(X86Context& ctx, uint8_t* base) {
-    float k = std::min(frame_rate::g_sway, 100u) / 100.0f;
+    head_look::NoteFlight();  // this runs in flight only: head look applies while it does
+    float k = head_look::NoSway() ? 0.0f : std::min(frame_rate::g_sway, 100u) / 100.0f;
     if (frame_rate::Fps() > 30) {
         float dt;
         std::memcpy(&dt, base + 0x3219BC, 4);
