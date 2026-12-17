@@ -137,3 +137,4 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 - HUD lock Codex review: round 1 three findings (behind-the-viewer flip, stale offsets, per-draw atomics); first two fixed, third accepted (same design as native shear). Round 2: no issues. Fixes not re-run in the headset.
 - Headset check 2026-12-17: HUD slides out of view when turning far (fixed flip), 3200x1800 picture sharp and smooth.
 - Left-right offset (H trim): user judged the played state good; that state is the default (trim 0, never saved), so no setting is needed. Decided 2026-12-17.
+- Test keys removed 2026-12-17: Ctrl+F5 (eye test), Ctrl+F6 (world size) and Ctrl+F10 (left-right trim) no longer do anything in VR. Kept: the CS_XR_TEST / CS_XR_ZOOM / CS_FAKE_* environment switches (no key, off unless set, for no-headset tests).
