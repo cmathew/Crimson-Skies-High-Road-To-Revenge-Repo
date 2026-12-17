@@ -203,17 +203,17 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kVrBack, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
-           kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kRows };
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+           kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack, kRows };
 
-bool g_vr_page = false;  // the VR settings page is open
+int g_page = 0;  // 0 the main list, 1 the VR settings page, 2 the cheats page
 
 // the rows on show: all but the VR ones, or only the VR ones and Back
 std::vector<int> Rows() {
     std::vector<int> v;
     for (int r = 0; r < kRows; r++) {
-        bool vr = (r >= kXrHeadLook && r <= kXrBoost) || r == kVrBack;
-        if (vr == g_vr_page) v.push_back(r);
+        int page = r >= kXrHeadLook && r <= kXrBoost ? 1 : r >= kCheatHealth && r <= kCheatKeys ? 2 : r == kVrBack ? (g_page ? g_page : -1) : 0;
+        if (page == g_page) v.push_back(r);
     }
     return v;
 }
@@ -343,6 +343,7 @@ const char* Label(int row) {
         case kStereoDepth: return "3D depth";
         case kStereoReset: return "Reset 3D depth";
         case kVrMenu: return "VR settings";
+        case kCheatMenu: return "Cheats";
         case kVrBack: return "Back";
         case kXrHeadLook: return "VR head look";
         case kXrLevel: return "VR level horizon";
@@ -431,6 +432,7 @@ const char* Note(int row) {
         case kAntiAlias: return "FXAA smooths jagged edges for almost no cost. Pairs with supersampling.";
         case kStereo: return "Stereoscopic 3D, for 3D TVs, AR glasses and glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 in game.";
         case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
+        case kCheatMenu: return "Unlimited health, ammo, boost, money and tokens, all planes, and the cheat keys in game. Enter opens them.";
         case kVrMenu: return "The VR headset settings: head look, the HUD, the camera distance and the picture sharpness. Enter opens them.";
         case kVrBack: return "Back to the main settings. Esc or B does the same.";
         case kXrHeadLook: return "VR headset: your head turns the view of the world. Off keeps the floating screen. Experimental.";
@@ -767,7 +769,7 @@ void AiTexAction() {
     }
 }
 
-bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset && row != kVrMenu && row != kVrBack; }
+bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset && row != kVrMenu && row != kVrBack && row != kCheatMenu; }
 
 // the second press of Reset settings; the launcher's own rows show the defaults at once
 void ResetSettings() {
@@ -1028,9 +1030,9 @@ Result Draw(int& sel, float scale) {
     bool accept = pressed(ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_GamepadFaceDown) ||
                   (input && ImGui::IsKeyPressed(ImGuiKey_Space, false));
     if (input && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))) {
-        if (!g_vr_page) return Result::Quit;
-        g_vr_page = false;  // Esc or B leaves the VR page, not the launcher
-        sel = kVrMenu;
+        if (g_page == 0) return Result::Quit;
+        sel = g_page == 1 ? kVrMenu : kCheatMenu;  // Esc or B leaves the page, not the launcher
+        g_page = 0;
         return Result::Pending;
     }
     bool show_popup = g_popup;
@@ -1055,7 +1057,7 @@ Result Draw(int& sel, float scale) {
     float ph = title_h + row_h * nrows + note_h + pad;
     ImVec2 p0((io.DisplaySize.x - pw) / 2, (io.DisplaySize.y - ph) / 2), p1(p0.x + pw, p0.y + ph);
     DrawPanel(dl, p0, p1, fs, scale);
-    DrawTitle(dl, p0, p1, fs, scale, "CRIMSON SKIES", g_vr_page ? "VR SETTINGS" : "HIGH ROAD TO REVENGE  -  PC RECOMPILATION");
+    DrawTitle(dl, p0, p1, fs, scale, "CRIMSON SKIES", g_page == 1 ? "VR SETTINGS" : g_page == 2 ? "CHEATS" : "HIGH ROAD TO REVENGE  -  PC RECOMPILATION");
 
     Result result = Result::Pending;
     for (int i = 0; i < nrows; i++) {
@@ -1065,12 +1067,12 @@ Result Draw(int& sel, float scale) {
         if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) sel = r;
         if (r == sel) DrawHighlight(dl, a, b, fs, scale);
         float ty = a.y + (row_h - fs) / 2;
-        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset || r == kVrMenu || r == kVrBack ||
+        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset || r == kVrMenu || r == kCheatMenu || r == kVrBack ||
                       r == kAiMovies || r == kAiTextures;
         ImU32 col = r == kStart ? (GameReady() ? kGold : kGrey) : r == sel ? kWhite : kGrey;
         dl->AddText(ImVec2(p0.x + pad, ty), r == kStart && r == sel ? kWhite : col, Label(r));
-        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || r == kVrMenu || r == kStereoReset || (r == kReset && g_reset_armed)) {
-            std::string v = r == kBindings || r == kVrMenu ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
+        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || r == kVrMenu || r == kCheatMenu || r == kStereoReset || (r == kReset && g_reset_armed)) {
+            std::string v = r == kBindings || r == kVrMenu || r == kCheatMenu ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
             float vw = ImGui::CalcTextSize(v.c_str()).x;
             ImU32 vc = r == kGame && g_game.probe != app::GameProbe::Match ? kAccent
                        : r == kUpdate && updater::GetState() == updater::State::Available ? kGold
@@ -1096,11 +1098,14 @@ Result Draw(int& sel, float scale) {
         else if (sel == kQuit) result = Result::Quit;
         else if (sel == kBindings) OpenBindings();
         else if (sel == kVrMenu) {
-            g_vr_page = true;
+            g_page = 1;
             sel = kXrHeadLook;
+        } else if (sel == kCheatMenu) {
+            g_page = 2;
+            sel = kCheatHealth;
         } else if (sel == kVrBack) {
-            g_vr_page = false;
-            sel = kVrMenu;
+            sel = g_page == 1 ? kVrMenu : kCheatMenu;
+            g_page = 0;
         }
         else if (sel == kUpdate) UpdateAction();
         else if (sel == kAiMovies) AiAction();

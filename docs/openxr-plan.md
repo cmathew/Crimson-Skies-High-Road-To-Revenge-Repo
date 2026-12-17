@@ -141,3 +141,4 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 - Launcher screen rows added 2026-12-17 (VR head look, level horizon, HUD stays with plane, HUD size, camera distance, picture sharpness, afterburner effect). Builds; not yet looked at on screen.
 - Launcher looked at on screen 2026-12-17 (1440p): rows overlapped with the 7 new ones, so the launcher text now shrinks to fit when rows are many; all rows readable after.
 - Launcher: the VR rows moved to their own "VR settings" page (opens from one row under Reset 3D depth; Esc/B or Back returns). Checked on screen at 1440p with the keys.
+- Launcher: the cheats are on a "Cheats" page too (same Back / Esc behaviour as the VR page). Checked on screen at 1440p.
