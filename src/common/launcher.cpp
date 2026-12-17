@@ -203,8 +203,20 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kVrBack, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
            kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kRows };
+
+bool g_vr_page = false;  // the VR settings page is open
+
+// the rows on show: all but the VR ones, or only the VR ones and Back
+std::vector<int> Rows() {
+    std::vector<int> v;
+    for (int r = 0; r < kRows; r++) {
+        bool vr = (r >= kXrHeadLook && r <= kXrBoost) || r == kVrBack;
+        if (vr == g_vr_page) v.push_back(r);
+    }
+    return v;
+}
 
 template <size_t N>
 int IndexOf(const Choice (&c)[N], uint32_t v) {
@@ -330,6 +342,8 @@ const char* Label(int row) {
         case kStereo: return "3D display";
         case kStereoDepth: return "3D depth";
         case kStereoReset: return "Reset 3D depth";
+        case kVrMenu: return "VR settings";
+        case kVrBack: return "Back";
         case kXrHeadLook: return "VR head look";
         case kXrLevel: return "VR level horizon";
         case kXrHudLock: return "VR HUD stays with plane";
@@ -417,6 +431,8 @@ const char* Note(int row) {
         case kAntiAlias: return "FXAA smooths jagged edges for almost no cost. Pairs with supersampling.";
         case kStereo: return "Stereoscopic 3D, for 3D TVs, AR glasses and glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 in game.";
         case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
+        case kVrMenu: return "The VR headset settings: head look, the HUD, the camera distance and the picture sharpness. Enter opens them.";
+        case kVrBack: return "Back to the main settings. Esc or B does the same.";
         case kXrHeadLook: return "VR headset: your head turns the view of the world. Off keeps the floating screen. Experimental.";
         case kXrLevel: return "With head look: the horizon stays level, only your head tilts it.";
         case kXrHudLock: return "With head look: the HUD and radar stay with the plane, so you can turn your head and look at them.";
@@ -751,7 +767,7 @@ void AiTexAction() {
     }
 }
 
-bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset; }
+bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset && row != kVrMenu && row != kVrBack; }
 
 // the second press of Reset settings; the launcher's own rows show the defaults at once
 void ResetSettings() {
@@ -996,26 +1012,39 @@ Result Draw(int& sel, float scale) {
     auto pressed = [input](ImGuiKey a, ImGuiKey b, ImGuiKey c) {
         return input && (ImGui::IsKeyPressed(a, false) || ImGui::IsKeyPressed(b, false) || ImGui::IsKeyPressed(c, false));
     };
-    if (pressed(ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadLStickUp)) sel = (sel + kRows - 1) % kRows;
-    if (pressed(ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadLStickDown)) sel = (sel + 1) % kRows;
+    const std::vector<int> rows = Rows();
+    const int nrows = int(rows.size());
+    auto move = [&](int d) {
+        int at = 0;
+        for (int i = 0; i < nrows; i++)
+            if (rows[i] == sel) at = i;
+        sel = rows[(at + d + nrows) % nrows];
+    };
+    if (std::find(rows.begin(), rows.end(), sel) == rows.end()) sel = rows[0];
+    if (pressed(ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadLStickUp)) move(-1);
+    if (pressed(ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadLStickDown)) move(1);
     if (HasOption(sel) && pressed(ImGuiKey_LeftArrow, ImGuiKey_GamepadDpadLeft, ImGuiKey_GamepadLStickLeft)) Change(sel, -1);
     if (HasOption(sel) && pressed(ImGuiKey_RightArrow, ImGuiKey_GamepadDpadRight, ImGuiKey_GamepadLStickRight)) Change(sel, 1);
     bool accept = pressed(ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_GamepadFaceDown) ||
                   (input && ImGui::IsKeyPressed(ImGuiKey_Space, false));
-    if (input && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false)))
-        return Result::Quit;
+    if (input && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))) {
+        if (!g_vr_page) return Result::Quit;
+        g_vr_page = false;  // Esc or B leaves the VR page, not the launcher
+        sel = kVrMenu;
+        return Result::Pending;
+    }
     bool show_popup = g_popup;
 
     {  // many rows in a short window: the text shrinks (from the next frame) until a row is 1.25 lines tall, not overlapped
         static const float base = io.FontGlobalScale;
         float full = ImGui::GetFontSize() / io.FontGlobalScale * base;  // the size at the base scale
-        float fit = io.DisplaySize.y / (12.6f + 1.25f * kRows);
+        float fit = io.DisplaySize.y / (12.6f + 1.25f * nrows);
         io.FontGlobalScale = full > fit ? base * fit / full : base;
     }
     float fs = ImGui::GetFontSize();
     float pad = fs * 1.6f, title_h = fs * 5.4f, note_h = fs * 3.6f;
     // rows as tall as the window allows, up to 1.9 lines each
-    float row_h = std::min(fs * 1.9f, (io.DisplaySize.y - fs * 2 - title_h - note_h - pad) / kRows);
+    float row_h = std::min(fs * 1.9f, (io.DisplaySize.y - fs * 2 - title_h - note_h - pad) / nrows);
     float label_w = ImGui::CalcTextSize("Launcher at startup").x + fs * 3;
     float value_w = std::max(ImGui::CalcTextSize("< 200% (2x supersampling) >").x,
                              ImGui::CalcTextSize("...ssssssssssssssssssssssssssssssssssssssssss  (other release)").x) + fs;
@@ -1023,24 +1052,25 @@ Result Draw(int& sel, float scale) {
     float text_w = ImGui::CalcTextSize(kHintText).x;
     for (int r = 0; r < kRows; r++) text_w = std::max(text_w, ImGui::CalcTextSize(Note(r)).x);
     float pw = std::max(label_w + value_w, text_w) + pad * 2;
-    float ph = title_h + row_h * kRows + note_h + pad;
+    float ph = title_h + row_h * nrows + note_h + pad;
     ImVec2 p0((io.DisplaySize.x - pw) / 2, (io.DisplaySize.y - ph) / 2), p1(p0.x + pw, p0.y + ph);
     DrawPanel(dl, p0, p1, fs, scale);
-    DrawTitle(dl, p0, p1, fs, scale, "CRIMSON SKIES", "HIGH ROAD TO REVENGE  -  PC RECOMPILATION");
+    DrawTitle(dl, p0, p1, fs, scale, "CRIMSON SKIES", g_vr_page ? "VR SETTINGS" : "HIGH ROAD TO REVENGE  -  PC RECOMPILATION");
 
     Result result = Result::Pending;
-    for (int r = 0; r < kRows; r++) {
-        ImVec2 a(p0.x + pad * 0.5f, p0.y + title_h + r * row_h), b(p1.x - pad * 0.5f, a.y + row_h);
+    for (int i = 0; i < nrows; i++) {
+        const int r = rows[i];
+        ImVec2 a(p0.x + pad * 0.5f, p0.y + title_h + i * row_h), b(p1.x - pad * 0.5f, a.y + row_h);
         bool hover = input && ImGui::IsMouseHoveringRect(a, b, false);  // not clipped to ImGui's default window
         if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) sel = r;
         if (r == sel) DrawHighlight(dl, a, b, fs, scale);
         float ty = a.y + (row_h - fs) / 2;
-        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset ||
+        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset || r == kVrMenu || r == kVrBack ||
                       r == kAiMovies || r == kAiTextures;
         ImU32 col = r == kStart ? (GameReady() ? kGold : kGrey) : r == sel ? kWhite : kGrey;
         dl->AddText(ImVec2(p0.x + pad, ty), r == kStart && r == sel ? kWhite : col, Label(r));
-        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || r == kStereoReset || (r == kReset && g_reset_armed)) {
-            std::string v = r == kBindings ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
+        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || r == kVrMenu || r == kStereoReset || (r == kReset && g_reset_armed)) {
+            std::string v = r == kBindings || r == kVrMenu ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
             float vw = ImGui::CalcTextSize(v.c_str()).x;
             ImU32 vc = r == kGame && g_game.probe != app::GameProbe::Match ? kAccent
                        : r == kUpdate && updater::GetState() == updater::State::Available ? kGold
@@ -1065,6 +1095,13 @@ Result Draw(int& sel, float scale) {
         else if (sel == kStore) StoreAction();
         else if (sel == kQuit) result = Result::Quit;
         else if (sel == kBindings) OpenBindings();
+        else if (sel == kVrMenu) {
+            g_vr_page = true;
+            sel = kXrHeadLook;
+        } else if (sel == kVrBack) {
+            g_vr_page = false;
+            sel = kVrMenu;
+        }
         else if (sel == kUpdate) UpdateAction();
         else if (sel == kAiMovies) AiAction();
         else if (sel == kAiTextures) AiTexAction();
