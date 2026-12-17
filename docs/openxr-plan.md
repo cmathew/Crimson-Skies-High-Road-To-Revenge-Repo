@@ -139,3 +139,4 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 - Left-right offset (H trim): user judged the played state good; that state is the default (trim 0, never saved), so no setting is needed. Decided 2026-12-17.
 - Test keys removed 2026-12-17: Ctrl+F5 (eye test), Ctrl+F6 (world size) and Ctrl+F10 (left-right trim) no longer do anything in VR. Kept: the CS_XR_TEST / CS_XR_ZOOM / CS_FAKE_* environment switches (no key, off unless set, for no-headset tests).
 - Launcher screen rows added 2026-12-17 (VR head look, level horizon, HUD stays with plane, HUD size, camera distance, picture sharpness, afterburner effect). Builds; not yet looked at on screen.
+- Launcher looked at on screen 2026-12-17 (1440p): rows overlapped with the 7 new ones, so the launcher text now shrinks to fit when rows are many; all rows readable after.

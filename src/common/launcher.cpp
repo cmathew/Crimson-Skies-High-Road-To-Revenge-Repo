@@ -1006,6 +1006,12 @@ Result Draw(int& sel, float scale) {
         return Result::Quit;
     bool show_popup = g_popup;
 
+    {  // many rows in a short window: the text shrinks (from the next frame) until a row is 1.25 lines tall, not overlapped
+        static const float base = io.FontGlobalScale;
+        float full = ImGui::GetFontSize() / io.FontGlobalScale * base;  // the size at the base scale
+        float fit = io.DisplaySize.y / (12.6f + 1.25f * kRows);
+        io.FontGlobalScale = full > fit ? base * fit / full : base;
+    }
     float fs = ImGui::GetFontSize();
     float pad = fs * 1.6f, title_h = fs * 5.4f, note_h = fs * 3.6f;
     // rows as tall as the window allows, up to 1.9 lines each
