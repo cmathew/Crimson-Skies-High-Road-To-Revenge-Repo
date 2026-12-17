@@ -17,6 +17,10 @@ under the SDK's license and carries:
   keys, settings and launcher rows) by victoria4dx, from pull request
   [#1](https://github.com/nacholuver1/XboxXBERecomp/pull/1) on the fork and
   [#22](https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/pull/22) here. Experimental and off by default.
+- **OpenXR headset output** (experimental; the headset's two eyes, head look, HUD in view; the VR settings) written
+  for this port, using the Khronos OpenXR headers (release-1.1.65, Apache-2.0, copyright The Khronos Group Inc.) and
+  `openxr_loader.dll`, the Khronos OpenXR loader built from the same tag, which ships beside the exe. Requested by
+  toiletduk (issue [#23](https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/issues/23)).
 - Fixes made for this game: setjmp continuations, empty directory masks, DirectSound position notifications and
   rolloff, texture refills between draws and texture-lock waits, the shadow sampler border in reversed depth,
   critical sections on host state, FXAA, supersampling, video upscaling, FSR 1 upscaling and sharpening, a 4:3

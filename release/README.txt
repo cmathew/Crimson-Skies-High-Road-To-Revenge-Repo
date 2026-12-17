@@ -80,13 +80,15 @@ Settings (saved to settings.toml next to the program; the launcher writes it)
   3D display                  Off (default), or stereoscopic 3D: side by side and over under, half (both eyes
                               squeezed into the picture: 3D TVs, AR glasses) or full (each eye a whole
                               picture), and LeiaSR for glasses-free displays (Acer SpatialLabs, Samsung
-                              Odyssey 3D; needs the maker's software with the LeiaSR runtime installed)
+                              Odyssey 3D; needs the maker's software with the LeiaSR runtime installed),
+                              or VR headset (OpenXR, experimental, see "VR headset" below)
                               3D is experimental. The author tested it on mission 1 and the menus; the
                               LeiaSR output only on a Samsung Odyssey 3D, and we have not tested it. We tested
                               side by side on an RTX-class PC. 3D draws the game twice, so it needs about twice
                               the graphics power.
   3D depth                    how far apart the two eyes are
   Reset 3D depth              Enter: 3D depth, convergence and HUD depth back to their defaults
+  VR settings                 Enter opens the VR page (see "VR headset" below)
   Render resolution           of your screen's height; above 100% renders bigger and averages down (supersampling)
   Anti-aliasing               FXAA on the final image
   Upscaling                   FSR 1 (default): AMD's upscaler for a picture stretched to your screen
@@ -123,7 +125,7 @@ Settings (saved to settings.toml next to the program; the launcher writes it)
                               the left with the secondary weapon (LT), both lightly with the afterburner (Y) and
                               with crashes
   Crash rumble                Stronger makes crashes a real jolt (the game's own is very short)
-  Cheat rows (all Off by default):
+  Cheats page (all Off by default):
     unlimited health          the game's own god cheat, on from your next spawn
     unlimited ammo            your secondary weapon never runs out
     unlimited boost           your afterburner never runs out
@@ -231,6 +233,25 @@ Known issues
 Reporting a problem
   Open an issue on the project's GitHub page and attach the newest file from logs\ (and from CrashDumps\ if it
   crashed). Never upload game files.
+
+VR headset (experimental, off by default)
+  Set "3D display" to "VR headset (OpenXR, experimental)", turn on the headset's program (Meta Quest Link or Air
+  Link, Virtual Desktop, SteamVR) and make it the active OpenXR runtime, then start the game. openxr_loader.dll
+  (the Khronos OpenXR loader) is in the folder with the exe. Menus and loading show on a floating screen; in
+  flight, with "VR head look" on, your head turns the view of the world and the HUD is pulled into view. Ctrl+F9
+  puts the floating screen back in front of you.
+  TESTED ONLY on a Meta Quest 2 over Air Link with the Meta runtime, on one PC (NVIDIA). Virtual Desktop,
+  SteamVR, a Link cable and other headsets are untested and may not work. VR draws the game twice at a high
+  resolution and needs a strong graphics card. If you get motion sick in VR, try short sessions.
+  The VR settings page (launcher: "VR settings"):
+    VR head look              On: the head turns the view in flight. Off: the floating screen only
+    VR level horizon          the horizon stays level; only your head tilts it
+    VR HUD stays with plane   the HUD and radar stay with the plane, so you can look at them
+    VR HUD size               how large the HUD is drawn (Ctrl+Page Up / Page Down in game)
+    VR camera distance        how far the chase camera sits behind the plane (Ctrl+Home / End in game)
+    VR picture sharpness      the height of each eye's picture, 1080p to 2160p; higher is sharper and heavier
+                              (needs a restart)
+    VR afterburner effect     the afterburner's lens effect, hidden by default (it is distracting in a headset)
 
 Credits and licenses
   AI-assisted: the code, build scripts, debugging and documentation were written by Claude (Anthropic's AI, via

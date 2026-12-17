@@ -162,6 +162,8 @@ sources. Tools in `tools/`: `extract_xiso.py` (disc images), `xbe_info.py` (exec
 - [Xbox XBE Recomp](https://github.com/TGP482/XboxXBERecomp) by TGP482, the recompiler and runtime, with fixes from
   its open pull requests by maxscipio (XDK 5659 signatures, read from this game), paulohenriquesn and
   yacineolivier-maker.
+- toiletduk, who asked for VR (issue #23); the OpenXR headset output uses the Khronos OpenXR headers and loader
+  (Apache-2.0).
 - victoria4dx, who wrote the stereoscopic 3D mode (experimental, off by default; side by side, over under and
   LeiaSR outputs), pull request #22 here and #1 on the SDK fork.
 - crazyriddler's frame rate patches for this game in xbased, which the frame rate unlock follows.
