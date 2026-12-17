@@ -136,3 +136,4 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 - Still open: Codex pass on the lock change, `xr_trim` (H offset), removing step-1 test keys, in-app launcher rows, commit (only on the user's word).
 - HUD lock Codex review: round 1 three findings (behind-the-viewer flip, stale offsets, per-draw atomics); first two fixed, third accepted (same design as native shear). Round 2: no issues. Fixes not re-run in the headset.
 - Headset check 2026-12-17: HUD slides out of view when turning far (fixed flip), 3200x1800 picture sharp and smooth.
+- Left-right offset (H trim): user judged the played state good; that state is the default (trim 0, never saved), so no setting is needed. Decided 2026-12-17.
