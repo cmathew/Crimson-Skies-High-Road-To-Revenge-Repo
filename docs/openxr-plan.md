@@ -142,3 +142,6 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 - Launcher looked at on screen 2026-12-17 (1440p): rows overlapped with the 7 new ones, so the launcher text now shrinks to fit when rows are many; all rows readable after.
 - Launcher: the VR rows moved to their own "VR settings" page (opens from one row under Reset 3D depth; Esc/B or Back returns). Checked on screen at 1440p with the keys.
 - Launcher: the cheats are on a "Cheats" page too (same Back / Esc behaviour as the VR page). Checked on screen at 1440p.
+
+### Wrap-up 2026-12-17
+Step 2 finished and committed (not pushed). See the memory note openxr-issue-23 and the commits f0468bd..e91e49e. Open: SteamVR/other headsets untested, HUD oval (16:9 picture on a near-square fov), HUD on its own layer (option B) not built, release version bump/notes, merge or PR left to the user.
