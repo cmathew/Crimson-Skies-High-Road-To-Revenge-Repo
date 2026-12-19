@@ -86,7 +86,9 @@ static void NoteAnchors(const X86Context& ctx, const uint8_t* base, uint32_t out
 static void FitMarkers(X86Context& ctx, uint8_t* base) {
     uint32_t ret, out, count, vp;
     std::memcpy(&ret, base + ctx.esp, 4);
-    if (!HudCaller(ret)) return;
+    // the aiming reticle too while the head looks away: it is then off the middle, where fit_hud's narrowing alone would
+    // pull it toward the middle and off where the guns point
+    if (!HudCaller(ret) && !(ReticleCaller(ret) && head_look::Active())) return;
     std::memcpy(&out, base + ctx.esp + 4, 4);
     std::memcpy(&count, base + ctx.esp + 12, 4);
     if (!out || count > 64) return;
@@ -164,6 +166,7 @@ void Widescreen_HudProject(X86Context& ctx, uint8_t* base) {
         }
         // the ring's own placement counts as a world point too: the renderer then keeps its pieces where the world
         // puts them, not pulled in toward the middle with the fixed HUD (VR head look)
+        FitMarkers(ctx, base);
         if (out && count <= 64) NoteAnchors(ctx, base, out, count);
     }
     if (!HudCaller(ret)) return;

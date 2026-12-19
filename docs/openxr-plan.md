@@ -146,3 +146,7 @@ Not done: Codex review of this final diff (running 2026-12-17), "H" left-right o
 ### Wrap-up 2026-12-17
 Step 2 finished and committed (not pushed). See the memory note openxr-issue-23 and the commits f0468bd..e91e49e. Open: SteamVR/other headsets untested, HUD oval (16:9 picture on a near-square fov), HUD on its own layer (option B) not built, release version bump/notes, merge or PR left to the user.
 - 1.24.0 packaged (dist, gitignored), VirusTotal 0/68 exe and 0/58 loader, clean-folder first start 2026-12-17: unzipped, translated the game code, "game is ready" prompt, Start, intro movie plays. Not published yet.
+
+### 2026-12-18: 1.24.1 (issue #23)
+- Stutter while turning the head: the camera was built 8-9 times a picture, each with a new pose; the layer was told the last. Latched per picture (sdk xr.cpp). Log line "head samples per picture" (spread 0.00 after). User confirmed by eye on Quest 2.
+- Reticle off with the head turned: caller 0xEC310 was narrowed by fit_hud without the 1/k spread (widescreen.cpp, VR only). User confirmed. Flat widescreen not checked.
