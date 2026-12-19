@@ -20,6 +20,14 @@ to 32:9 ultrawide). Since 1.16.0 the port is feature complete: only bug fixes fr
 menu's **Demos** (Microsoft's demo launcher, `cdx.xbe`) is not translated; picking it restarts the game with a note.
 [docs/MAINTAINING.md](docs/MAINTAINING.md) is the guide for anyone who works on it later.
 
+## What players say
+
+> "This is like having my childhood back. Amazing."
+
+> "game runs perfectly good... needless to say... a masterpiece"
+
+*Player reports on [RecompLauncher](https://recomplauncher.com/game/crimson-skies-high-road-to-revenge-repo), December 2026.*
+
 ## Playing
 
 1. Download the latest `-win64.zip` from [Releases](../../releases) and unzip it anywhere. It is portable.
