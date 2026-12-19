@@ -203,19 +203,52 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
-           kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack, kRows };
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+           kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack,
+           kDisplayMenu, kGraphicsMenu, kPicturesMenu, kStereoMenu, kControlsMenu, kSoundMenu, kRows };
 
-int g_page = 0;  // 0 the main list, 1 the VR settings page, 2 the cheats page
+// the launcher's pages: the main list and one per group of related options, opened by its row
+struct Page {
+    int opener, parent;  // the row that opens it and the page that row is on (the main list has neither)
+    const char* title;
+    std::vector<int> rows;  // as shown; every page but the main one ends with Back
+};
+enum { kMainPage, kDisplayPage, kGraphicsPage, kPicturesPage, kStereoPage, kVrPage, kControlsPage, kSoundPage, kCheatPage };
+const Page kPages[] = {
+    {-1, -1, "HIGH ROAD TO REVENGE  -  PC RECOMPILATION",
+     {kStart, kGame, kStore, kUpdate, kDisplayMenu, kGraphicsMenu, kPicturesMenu, kStereoMenu, kControlsMenu, kSoundMenu,
+      kCheatMenu, kLauncherAtStart, kReset, kQuit}},
+    {kDisplayMenu, kMainPage, "DISPLAY",
+     {kDisplayMode, kResolution, kAspect, kHud, kVsync, kFrameRate, kFpsCounter, kVrBack}},
+    {kGraphicsMenu, kMainPage, "GRAPHICS",
+     {kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kFov, kDraw, kSway, kVrBack}},
+    {kPicturesMenu, kMainPage, "SHARPER PICTURES AND TEXT",
+     {kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVrBack}},
+    {kStereoMenu, kMainPage, "3D AND VR", {kStereo, kStereoDepth, kStereoReset, kVrMenu, kVrBack}},
+    {kVrMenu, kStereoPage, "VR SETTINGS",
+     {kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kVrBack}},
+    {kControlsMenu, kMainPage, "CONTROLS",
+     {kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash, kVrBack}},
+    {kSoundMenu, kMainPage, "SOUND AND LANGUAGE", {kAudioOut, kLanguage, kVrBack}},
+    {kCheatMenu, kMainPage, "CHEATS",
+     {kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kVrBack}},
+};
 
-// the rows on show: all but the VR ones, or only the VR ones and Back
-std::vector<int> Rows() {
-    std::vector<int> v;
-    for (int r = 0; r < kRows; r++) {
-        int page = r >= kXrHeadLook && r <= kXrBoost ? 1 : r >= kCheatHealth && r <= kCheatKeys ? 2 : r == kVrBack ? (g_page ? g_page : -1) : 0;
-        if (page == g_page) v.push_back(r);
-    }
-    return v;
+int g_page = kMainPage;
+
+const std::vector<int>& Rows() { return kPages[g_page].rows; }
+
+// the page a row opens, -1 for any other row
+int PageOf(int row) {
+    for (int i = 1; i < int(std::size(kPages)); i++)
+        if (kPages[i].opener == row) return i;
+    return -1;
+}
+
+// Back, Esc or B: to the page the group was opened from, on its row
+void LeavePage(int& sel) {
+    sel = kPages[g_page].opener;
+    g_page = kPages[g_page].parent;
 }
 
 template <size_t N>
@@ -343,6 +376,12 @@ const char* Label(int row) {
         case kStereoDepth: return "3D depth";
         case kStereoReset: return "Reset 3D depth";
         case kVrMenu: return "VR settings";
+        case kDisplayMenu: return "Display";
+        case kGraphicsMenu: return "Graphics";
+        case kPicturesMenu: return "Sharper pictures and text";
+        case kStereoMenu: return "3D and VR";
+        case kControlsMenu: return "Controls";
+        case kSoundMenu: return "Sound and language";
         case kCheatMenu: return "Cheats";
         case kVrBack: return "Back";
         case kXrHeadLook: return "VR head look";
@@ -359,6 +398,7 @@ const char* Label(int row) {
         case kVideoUpscale: return "Video upscaling";
         case kAiMovies: return "AI cutscenes";
         case kAiTextures: return "AI textures";
+        case kSharpText: return "Sharp text";
         case kVsync: return "VSync";
         case kFrameRate: return "Frame rate";
         case kFov: return "Field of view";
@@ -434,7 +474,13 @@ const char* Note(int row) {
         case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
         case kCheatMenu: return "Unlimited health, ammo, boost, money and tokens, all planes, and the cheat keys in game. Enter opens them.";
         case kVrMenu: return "The VR headset settings: head look, the HUD, the camera distance and the picture sharpness. Enter opens them.";
-        case kVrBack: return "Back to the main settings. Esc or B does the same.";
+        case kVrBack: return "Back to the previous page. Esc or B does the same.";
+        case kDisplayMenu: return "Window or full screen, resolution, aspect ratio, HUD, frame rate. Enter opens them.";
+        case kGraphicsMenu: return "Render resolution, smoothing, sharpening, field of view, draw distance. Enter opens them.";
+        case kPicturesMenu: return "Texture packs, AI-upscaled cutscenes and textures, sharp text. Enter opens them.";
+        case kStereoMenu: return "Stereoscopic 3D and the VR headset. Enter opens them.";
+        case kControlsMenu: return "Keyboard, mouse, flight stick, key bindings and rumble. Enter opens them.";
+        case kSoundMenu: return "Audio output and the game's language. Enter opens them.";
         case kXrHeadLook: return "VR headset: your head turns the view of the world. Off keeps the floating screen. Experimental.";
         case kXrLevel: return "With head look: the horizon stays level, only your head tilts it.";
         case kXrHudLock: return "With head look: the HUD and radar stay with the plane, so you can turn your head and look at them.";
@@ -457,11 +503,12 @@ const char* Note(int row) {
             else note = "Optional. Enter: downloads Real-ESRGAN and FFmpeg (165 MB), then upscales the 60 cutscenes on your graphics card (about an hour).";
             return note.c_str();
         }
+        case kSharpText: return "Messages and counters redrawn sharp with matching Windows fonts, button pictures smoothed. Experimental.";
         case kAiTextures: {
             static std::string note;
             AiState st = AiTex();
             if (st.running) note = ai_movies::Message() + "   Enter stops; what is made stays.";
-            else if (st.complete) note = "The game's textures upscaled by AI (Real-ESRGAN, 2x) on your PC. Menus and the HUD stay as they are; your own texture pack wins.";
+            else if (st.complete) note = "The game's textures upscaled by AI (Real-ESRGAN, 2x) on your PC, with a sharper flight HUD, menu icons and button pictures; your own texture pack wins.";
             else if (AiFailed(ai_movies::Job::Textures)) note = ai_movies::Message() + "   Enter carries on.";
             else if (ai_movies::Running()) note = "Waits until the AI cutscenes are made.";
             else note = "Optional. Enter: downloads Real-ESRGAN (45 MB) once, then upscales the game's textures on your graphics card (a few minutes).";
@@ -581,6 +628,7 @@ std::string Value(int row) {
             std::snprintf(b, sizeof b, "Make the rest (%d of %d made)", st.made, st.total);
             return b;
         }
+        case kSharpText: return s.sharp_text ? "On" : "Off";
         case kAiTextures: {
             AiState st = AiTex();
             if (st.running) {
@@ -672,6 +720,7 @@ void Change(int row, int d) {
             if (!Ai().complete) return;  // a toggle once the cutscenes are made
             s.ai_movies = !s.ai_movies;
             break;
+        case kSharpText: s.sharp_text = !s.sharp_text; break;
         case kAiTextures:
             if (!AiTex().complete) return;  // a toggle once the textures are made
             s.ai_textures = !s.ai_textures;
@@ -769,7 +818,7 @@ void AiTexAction() {
     }
 }
 
-bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset && row != kVrMenu && row != kVrBack && row != kCheatMenu; }
+bool HasOption(int row) { return row != kStart && row != kGame && row != kStore && row != kQuit && row != kBindings && row != kReset && row != kStereoReset && row != kVrBack && PageOf(row) < 0; }
 
 // the second press of Reset settings; the launcher's own rows show the defaults at once
 void ResetSettings() {
@@ -1014,7 +1063,7 @@ Result Draw(int& sel, float scale) {
     auto pressed = [input](ImGuiKey a, ImGuiKey b, ImGuiKey c) {
         return input && (ImGui::IsKeyPressed(a, false) || ImGui::IsKeyPressed(b, false) || ImGui::IsKeyPressed(c, false));
     };
-    const std::vector<int> rows = Rows();
+    const std::vector<int>& rows = Rows();  // of the page this frame started on
     const int nrows = int(rows.size());
     auto move = [&](int d) {
         int at = 0;
@@ -1030,9 +1079,8 @@ Result Draw(int& sel, float scale) {
     bool accept = pressed(ImGuiKey_Enter, ImGuiKey_KeypadEnter, ImGuiKey_GamepadFaceDown) ||
                   (input && ImGui::IsKeyPressed(ImGuiKey_Space, false));
     if (input && (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false))) {
-        if (g_page == 0) return Result::Quit;
-        sel = g_page == 1 ? kVrMenu : kCheatMenu;  // Esc or B leaves the page, not the launcher
-        g_page = 0;
+        if (g_page == kMainPage) return Result::Quit;
+        LeavePage(sel);  // Esc or B leaves the page, not the launcher
         return Result::Pending;
     }
     bool show_popup = g_popup;
@@ -1057,7 +1105,7 @@ Result Draw(int& sel, float scale) {
     float ph = title_h + row_h * nrows + note_h + pad;
     ImVec2 p0((io.DisplaySize.x - pw) / 2, (io.DisplaySize.y - ph) / 2), p1(p0.x + pw, p0.y + ph);
     DrawPanel(dl, p0, p1, fs, scale);
-    DrawTitle(dl, p0, p1, fs, scale, "CRIMSON SKIES", g_page == 1 ? "VR SETTINGS" : g_page == 2 ? "CHEATS" : "HIGH ROAD TO REVENGE  -  PC RECOMPILATION");
+    DrawTitle(dl, p0, p1, fs, scale, "CRIMSON SKIES", kPages[g_page].title);
 
     Result result = Result::Pending;
     for (int i = 0; i < nrows; i++) {
@@ -1067,12 +1115,12 @@ Result Draw(int& sel, float scale) {
         if (hover && (io.MouseDelta.x != 0 || io.MouseDelta.y != 0)) sel = r;
         if (r == sel) DrawHighlight(dl, a, b, fs, scale);
         float ty = a.y + (row_h - fs) / 2;
-        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset || r == kVrMenu || r == kCheatMenu || r == kVrBack ||
+        bool action = r == kStart || r == kGame || r == kStore || r == kQuit || r == kBindings || r == kUpdate || r == kReset || r == kStereoReset || PageOf(r) >= 0 || r == kVrBack ||
                       r == kAiMovies || r == kAiTextures;
         ImU32 col = r == kStart ? (GameReady() ? kGold : kGrey) : r == sel ? kWhite : kGrey;
         dl->AddText(ImVec2(p0.x + pad, ty), r == kStart && r == sel ? kWhite : col, Label(r));
-        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || r == kVrMenu || r == kCheatMenu || r == kStereoReset || (r == kReset && g_reset_armed)) {
-            std::string v = r == kBindings || r == kVrMenu || r == kCheatMenu ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
+        if (HasOption(r) || r == kGame || r == kStore || r == kBindings || PageOf(r) >= 0 || r == kStereoReset || (r == kReset && g_reset_armed)) {
+            std::string v = r == kBindings || PageOf(r) >= 0 ? std::string(">") : r == sel && r != kGame && r != kStore && r != kReset && r != kStereoReset && (r != kAiMovies || Ai().complete) && (r != kAiTextures || AiTex().complete) ? "<  " + Value(r) + "  >" : Value(r);
             float vw = ImGui::CalcTextSize(v.c_str()).x;
             ImU32 vc = r == kGame && g_game.probe != app::GameProbe::Match ? kAccent
                        : r == kUpdate && updater::GetState() == updater::State::Available ? kGold
@@ -1097,16 +1145,10 @@ Result Draw(int& sel, float scale) {
         else if (sel == kStore) StoreAction();
         else if (sel == kQuit) result = Result::Quit;
         else if (sel == kBindings) OpenBindings();
-        else if (sel == kVrMenu) {
-            g_page = 1;
-            sel = kXrHeadLook;
-        } else if (sel == kCheatMenu) {
-            g_page = 2;
-            sel = kCheatHealth;
-        } else if (sel == kVrBack) {
-            sel = g_page == 1 ? kVrMenu : kCheatMenu;
-            g_page = 0;
-        }
+        else if (PageOf(sel) >= 0) {
+            g_page = PageOf(sel);
+            sel = Rows()[0];
+        } else if (sel == kVrBack) LeavePage(sel);
         else if (sel == kUpdate) UpdateAction();
         else if (sel == kAiMovies) AiAction();
         else if (sel == kAiTextures) AiTexAction();
@@ -1124,7 +1166,7 @@ Result Draw(int& sel, float scale) {
             app::Get().game_path = Utf8(iso);
             app::Save();
             ProbeGame();
-            if (GameReady()) sel = kStart;
+            if (GameReady() && g_page == kMainPage) sel = kStart;
         }
     }
     // starting the game or leaving stops the cutscene step: the game would share the graphics card with it
@@ -1141,6 +1183,7 @@ Result Draw(int& sel, float scale) {
         g_offered = true;
         g_popup = true;
         g_popup_sel = 0;
+        g_page = kMainPage;  // the Updates row is there
         sel = kUpdate;
     }
     DrawRule(dl, p0.x + pad, p1.x - pad, p1.y - note_h + fs * 0.1f, fs, scale);

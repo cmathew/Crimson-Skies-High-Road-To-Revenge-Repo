@@ -30,7 +30,7 @@
       {
         "id": "ai_textures",
         "label": "AI-upscaled textures",
-        "note": "Downloads Real-ESRGAN (45 MB) and upscales the game's textures on your graphics card: a few minutes. Menus and the HUD stay as they are.",
+        "note": "Downloads Real-ESRGAN (45 MB) and upscales the game's textures on your graphics card: a few minutes. Also sharpens the flight HUD and menu icons.",
         "args": ["--ai-textures"],
         "default": false
       },
@@ -303,12 +303,21 @@
     },
     {
       "id": "ai_textures", "label": "AI textures", "group": "Graphics",
-      "help": "The game's textures upscaled by AI on your PC (tick AI-upscaled textures under Set Up Again to make them). Menus and the HUD stay as they are; your own texture pack wins.",
+      "help": "The game's textures upscaled by AI on your PC (tick AI-upscaled textures under Set Up Again to make them). Also sharpens the flight HUD and menu icons; your own texture pack wins.",
       "choices": [
         { "label": "Off", "set": { "ai_textures": "false" } },
         { "label": "On", "set": { "ai_textures": "true" } }
       ],
       "defaults": { "ai_textures": "false" }
+    },
+    {
+      "id": "sharp_text", "label": "Sharp text", "group": "Graphics",
+      "help": "Experimental: the game's messages and counters redrawn sharp with matching Windows fonts.",
+      "choices": [
+        { "label": "Off", "set": { "sharp_text": "false" } },
+        { "label": "On", "set": { "sharp_text": "true" } }
+      ],
+      "defaults": { "sharp_text": "false" }
     },
     {
       "id": "fov", "label": "Field of view", "group": "Graphics",

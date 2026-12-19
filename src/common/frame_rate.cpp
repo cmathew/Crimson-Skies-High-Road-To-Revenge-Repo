@@ -29,6 +29,7 @@
 #include "app/app.h"
 #include "cpu/x86_context.h"
 #include "frame_rate.h"
+#include "gpu/xr.h"
 #include "head_look.h"
 
 namespace frame_rate {
@@ -78,6 +79,10 @@ void FrameRate_CarryMs(X86Context& ctx, uint8_t* base) {
 // paused game, is left alone)
 void FrameRate_Dt(X86Context& ctx, uint8_t* base) {
     if (frame_rate::Fps() <= 30 || g_whole_ms < 0) return;
+    // the constant the spinning part turns by each frame: a headset slower than game_fps paces the game to its own rate
+    const uint32_t hz = xr::DisplayHz();
+    const float period = 1.0f / float(hz && hz < frame_rate::Fps() ? hz : frame_rate::Fps());
+    std::memcpy(base + 0x2C8368, &period, 4);
     int32_t whole;
     std::memcpy(&whole, base + 0x3219AC, 4);
     if (whole != g_whole_ms || !(g_exact_ms > 0)) return;

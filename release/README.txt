@@ -70,6 +70,8 @@ Controls
                     and answer Yes. Alt+F4 quits without asking (in a window, the close button works too).
 
 Settings (saved to settings.toml next to the program; the launcher writes it)
+  The launcher keeps related settings together: Display, Graphics, Sharper pictures and text, 3D and VR,
+  Controls, Sound and language and Cheats each open their own page (Esc or B goes back).
   Game                        your disc image or game folder (game_path in settings.toml)
   Updates                     the launcher asks GitHub for a newer release when it opens and offers it in a
                               popup: Update now downloads it, checks it and restarts the launcher (settings,
@@ -104,6 +106,9 @@ Settings (saved to settings.toml next to the program; the launcher writes it)
                               below). When they are made, On (default) or Off.
   AI textures                 optional: upscales the game's textures with AI on your PC, once (see "AI textures"
                               below). Off until you make them; then On or Off.
+  Sharp text                  experimental, off by default: the game's messages, counters and menu text redrawn
+                              sharp with matching Windows fonts (without Microsoft Office, Windows substitutes
+                              another font for Gill Sans)
   Frame rate                 30 (the original) to 240. Set it to your monitor's refresh rate. The game's speed
                               stays right at any of them.
   Camera sway                 the camera's turbulence sway: lower it, or turn it off, if the motion makes you
@@ -144,6 +149,15 @@ Settings (saved to settings.toml next to the program; the launcher writes it)
   Recommended: frame rate = your monitor's refresh, FXAA on, 16x filtering, video upscaling on; 150% or 200%
   render resolution if your GPU has room. On a slow GPU: 75% with sharpening at 50%.
 
+VR headset (experimental)
+  Set 3D display to VR headset. Head look (on the VR page) turns your view of the world as you turn your head;
+  without it, and in the menus, the game shows as a screen floating in front of you. In VR the game keeps to the
+  headset's refresh rate and renders at no more than 100%, whatever the other settings say.
+  Meta headsets over Link or Air Link: if heavy scenery still looks jerky, Meta's "spacewarp" may have dropped
+  the game to half rate. Run OculusDebugTool.exe (in the Meta Horizon Link folder, under
+  Support\oculus-diagnostics), set Asynchronous Spacewarp to Disabled and leave it open while you play.
+  If you get motion sick in VR, keep sessions short.
+
 Texture packs (HD textures, a sharper HUD and menus)
   1. Set Texture pack to "On, save the game's textures" and play the parts you want to change. Each
      texture the game uses is saved once to textures\dumps\, as a PNG named like
@@ -173,10 +187,11 @@ AI textures (sharper planes, buildings and signs)
   On the AI textures row, Enter makes a 2x copy of the game's textures with Real-ESRGAN on your own graphics card,
   read straight from your game (no playing needed first):
   1. It downloads Real-ESRGAN (45 MB) into the tools folder once, checked against its known SHA-256.
-  2. It upscales about 650 textures into textures\ai\ (about 150 MB): a few minutes on a recent graphics card;
+  2. It upscales about 850 textures into textures\ai\: a few minutes on a recent graphics card;
      it needs about 2 GB of free disk space while it runs, and a graphics driver with Vulkan.
-  Menus, the HUD and their lettering stay the game's own (AI upscaling bends letters), and so do textures that
-  hold data rather than pictures. When it is done the row says On; set it to Off to see the originals. Your own
+  The flight HUD, menu icons, menu buttons and the plane name tags are sharpened too; other menu pictures and
+  textures that hold data rather than pictures stay the game's own. If you made AI textures with an earlier
+  version, make them again to get the new ones. When it is done the row says On; set it to Off to see the originals. Your own
   texture pack in textures\replacement\ wins over the AI one where both have a texture. Delete textures\ai\ to
   remove them. In RecompLauncher, tick "AI-upscaled textures" when you set the game up (or under Set Up Again).
   Command line: CrimsonSkies.exe --ai-textures [--game <your game>].
