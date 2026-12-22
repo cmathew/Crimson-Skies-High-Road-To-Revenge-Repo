@@ -107,7 +107,7 @@
         { "label": "Side by side (full)", "set": { "stereo_mode": "\"sbs_full\"" } },
         { "label": "Over under (half)", "set": { "stereo_mode": "\"ou\"" } },
         { "label": "Over under (full)", "set": { "stereo_mode": "\"ou_full\"" } },
-        { "label": "LeiaSR (glasses-free)", "set": { "stereo_mode": "\"leiasr\"" } },
+        { "label": "LeiaSR (glasses-free, experimental)", "set": { "stereo_mode": "\"leiasr\"" } },
         { "label": "VR headset (OpenXR, experimental)", "set": { "stereo_mode": "\"openxr\"" } }
       ],
       "defaults": { "stereo_mode": "\"off\"" }

@@ -10,11 +10,12 @@ The renderer draws the game twice, once for each eye, from two cameras. Nothing 
 | `sbs_full` | side by side, a whole view in each half: a 32:9 output such as 3840x1080 |
 | `ou` | over under, both eyes squeezed into the frame |
 | `ou_full` | over under, a whole view in each half |
-| `leiasr` | woven for a glasses-free display by the LeiaSR runtime, which follows your eyes |
+| `leiasr` | experimental: woven for a glasses-free display by the LeiaSR runtime, which follows your eyes |
 
 For the squeezed and full outputs, set the display to its matching 3D mode.
 
-`leiasr` needs the LeiaSR runtime, which comes with the display's own software (Acer SpatialLabs, Samsung Odyssey 3D
+`leiasr` is experimental: it was written and tested by a contributor on a Samsung Odyssey 3D, and the maintainer has no
+Leia display to check it on. It needs the LeiaSR runtime, which comes with the display's own software (Acer SpatialLabs, Samsung Odyssey 3D
 Hub), and the game's window on that display. Without the runtime the game says so and stays in 2D. On another display it
 shows the left eye's view.
 If the display is connected or switched on after the game started, press F11 twice.

@@ -180,7 +180,7 @@ const Choice kRender[] = {{50, "50%"},  {75, "75%"},   {100, "100% (native)"}, {
                           {200, "200% (2x supersampling)"}, {300, "300% (3x supersampling)"}};
 const Choice kStereos[] = {{stereo::kOff, "Off"}, {stereo::kSideBySide, "Side by side (half)"}, {stereo::kSideBySideFull, "Side by side (full)"},
                            {stereo::kOverUnder, "Over under (half)"}, {stereo::kOverUnderFull, "Over under (full)"},
-                           {stereo::kLeiaSR, "LeiaSR (glasses-free)"},
+                           {stereo::kLeiaSR, "LeiaSR (glasses-free, experimental)"},
                            {stereo::kOpenXR, "VR headset (OpenXR, experimental)"}};
 const Choice kStereoDepths[] = {{10, "Low"}, {25, "Normal"}, {40, "High"}, {60, "Very high"}};
 const Choice kXrDepths[] = {{1, "Low"}, {3, "Normal"}, {6, "High"}, {10, "Very high"}};  // the headset needs far less
