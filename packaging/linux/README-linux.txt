@@ -15,7 +15,7 @@ What you need
     or a folder holding its extracted files with default.xbe
 
 Start it
-  1. Unpack the archive anywhere you can write (the folder is only read, never written to).
+  1. Unpack the archive anywhere you can write (that is where the game keeps its files, see below).
   2. In a terminal inside the unpacked folder:
          ./crimsonskies --game /path/to/your-disc.iso
   3. The first start takes a few minutes (about half a minute on a fast 16-core PC): it translates the game's code,
@@ -25,15 +25,18 @@ Start it
   Options for the driver: --rebuild (build again), --build-only (build, do not start). Any other option goes to
   the game: --renderer null|vulkan (vulkan is the default), --audio null|sdl, --seconds N (quit after N seconds).
 
-Where files go
-  Everything is written under ~/.local/share/CrimsonSkies (or $XDG_DATA_HOME/CrimsonSkies):
-    gamecode/   the game's program made on your computer, and build.log
-    dxc/        the shader compiler
-    hdd/        the game's saves (hdd/E/UDATA)
-    logs/       one log per run (send the newest one, and crash.txt if there is one, with a bug report)
-    screenshots/ pictures taken with F12, shadercache/ compiled shaders
-  Put a file named portable.txt beside crimsonskies to keep everything in this folder instead, or set
-  RECOMPLAUNCHER_DATA to a folder of your choice. Deleting the gamecode folder only makes the next start rebuild.
+Where files go (portable by default)
+  Everything is written in a folder named data beside crimsonskies, so the whole game lives in the folder you
+  unpacked and moving or deleting that folder moves or removes it all:
+    data/gamecode/   the game's program made on your computer, and build.log
+    data/dxc/        the shader compiler
+    data/hdd/        the game's saves (hdd/E/UDATA)
+    data/logs/       one log per run (send the newest one, and crash.txt if there is one, with a bug report)
+    data/screenshots/ pictures taken with F12, data/shadercache/ compiled shaders, data/settings.toml
+  If the folder you unpacked into is read only (for example /opt or a system folder), the game falls back to
+  ~/.local/share/CrimsonSkies (or $XDG_DATA_HOME/CrimsonSkies) and ~/.config/CrimsonSkies for settings. RecompLauncher
+  sets RECOMPLAUNCHER_DATA, which wins over both. A file named portable.txt beside crimsonskies keeps everything
+  directly in that folder instead of data/ (no longer needed). Deleting data/gamecode only makes the next start rebuild.
 
 With RecompLauncher
   RecompLauncher (https://recomplauncher.com) installs this archive, runs "Set Up" (the build above, with a progress

@@ -47,7 +47,7 @@ if [ $NO_BUILD = 0 ]; then
     VKD=${CS_DEPS_VULKAN_HEADERS:-$ROOT/out/build/linux-release/_deps/vulkan_headers-src}
     ZYD=${CS_DEPS_ZYDIS:-$HOME/cs-linux/work/deps/zydis-src}
     TOMLD=${CS_DEPS_TOMLPLUSPLUS:-$HOME/cs-linux/work/deps/tomlplusplus-src}
-    args=(-DXBE_BUILD_RECOMP=ON -DXBE_DXC_NO_BAKE=ON -DCMAKE_BUILD_TYPE=Release
+    args=(-DXBE_BUILD_RECOMP=ON -DXBE_DXC_NO_BAKE=ON -DXBE_FIRST_START_TEST_HOOKS=OFF -DCMAKE_BUILD_TYPE=Release
           "-DCMAKE_C_COMPILER=$CCBIN" "-DCMAKE_CXX_COMPILER=$CXXBIN"
           "-DXBE_GEN_DIR=$GEN" "-DXBE_FILE=$XBE" "-DXBE_DXC_ROOT=$DXC")
     [ -d "$SDLD" ] && args+=("-DFETCHCONTENT_SOURCE_DIR_SDL3=$SDLD")
@@ -77,8 +77,10 @@ cp "$R/libs/libSDL3.a" "$STAGE/recipe/libs/"
 cp "$R/config/game.toml" "$STAGE/recipe/config/"
 cp "$R/runtime/cpu/x86_context.h" "$R/runtime/cpu/x86_ops.h" "$STAGE/recipe/runtime/cpu/"
 mkdir -p "$STAGE/recipe/runtime/cpu/freestanding" "$STAGE/recipe/xdk"
-(cd "$R/runtime/cpu/freestanding" && find . -type f -print0) | while IFS= read -r -d '' f; do
-    mkdir -p "$STAGE/recipe/runtime/cpu/freestanding/$(dirname "$f")"; cp "$R/runtime/cpu/freestanding/$f" "$STAGE/recipe/runtime/cpu/freestanding/$f"; done
+for h in cmath cstdint cstring limits type_traits; do   # the freestanding headers the generated code includes, by name
+    [ -f "$R/runtime/cpu/freestanding/$h" ] && [ ! -L "$R/runtime/cpu/freestanding/$h" ] || { echo "freestanding/$h is missing or not a regular file" >&2; exit 1; }
+    cp "$R/runtime/cpu/freestanding/$h" "$STAGE/recipe/runtime/cpu/freestanding/$h"
+done
 (cd "$R/xdk" && find . -type f \( -name layout.toml -o -name signatures.toml \) -print0) | while IFS= read -r -d '' f; do
     mkdir -p "$STAGE/recipe/xdk/$(dirname "$f")"; cp "$R/xdk/$f" "$STAGE/recipe/xdk/$f"; done
 cp packaging/linux/recomplauncher.json packaging/linux/README-linux.txt "$STAGE/"
@@ -94,7 +96,7 @@ fail=0
 odd=$(find "$STAGE" ! -type f ! -type d || true)
 [ -z "$odd" ] || { echo "CONTENT-CHECK: not a regular file or folder:"; echo "$odd"; fail=1; }
 # 2. every file must match the allowlist; anything else (a .bin, an .xbe, a generated header, a stray archive) fails
-allowed='^\./(crimsonskies|xbe_recomp|LICENSE|THIRD_PARTY_NOTICES\.txt|README-linux\.txt|recomplauncher\.json|licenses/SDL3-LICENSE\.txt|recipe/recipe\.txt|recipe/objs/[0-9]{3}-[A-Za-z0-9_.+-]+\.cpp\.o|recipe/libs/libSDL3\.a|recipe/config/game\.toml|recipe/runtime/cpu/(x86_context|x86_ops)\.h|recipe/runtime/cpu/freestanding/[A-Za-z0-9_./+-]+|recipe/xdk/[0-9]+/(layout|signatures)\.toml)$'
+allowed='^\./(crimsonskies|xbe_recomp|LICENSE|THIRD_PARTY_NOTICES\.txt|README-linux\.txt|recomplauncher\.json|licenses/SDL3-LICENSE\.txt|recipe/recipe\.txt|recipe/objs/[0-9]{3}-[A-Za-z0-9_.+-]+\.cpp\.o|recipe/libs/libSDL3\.a|recipe/config/game\.toml|recipe/runtime/cpu/(x86_context|x86_ops)\.h|recipe/runtime/cpu/freestanding/(cmath|cstdint|cstring|limits|type_traits)|recipe/xdk/[0-9]+/(layout|signatures)\.toml)$'
 stray=$(cd "$STAGE" && find . -type f | grep -vE "$allowed" || true)
 [ -z "$stray" ] || { echo "CONTENT-CHECK: files outside the allowlist:"; echo "$stray"; fail=1; }
 # 3. denylist on top (names that must never appear, whatever the allowlist says)
@@ -109,9 +111,13 @@ big=$(find "$STAGE" -type f -size +40M || true)
 #    (some names are built by macros from the address tables the recompiler wrote; the addresses are metadata, not code).
 #    That is accepted only for the objects and the exact counts pinned below (a change must be made here on purpose),
 #    only when the object's source is a hand-written file in this tree, and only as text symbols. Anything else fails.
+ERRF=$(mktemp); trap 'rm -f "$ERRF"; [ -f "$TGZ" ] || rm -rf "$STAGE"' EXIT
 declare -A PINNED=( [bink.cpp]=5 [crt_math.cpp]=12 [d3d8.cpp]=120 [dsound.cpp]=108 [xapi.cpp]=9 [xnet.cpp]=36 [draw_distance.cpp]=1 [view_cull.cpp]=1 )
 while IFS= read -r -d '' o; do
-    syms=$(nm --defined-only "$o" 2>&1) || { echo "CONTENT-CHECK: nm failed on $o"; fail=1; continue; }
+    # nm's diagnostics (unrecognized member, no symbols) are kept apart and fail the check: nothing is skipped silently.
+    # (None occur with the current objects and libSDL3.a; an empty member would have to be proven empty and allowed here.)
+    syms=$(nm --defined-only "$o" 2>"$ERRF") || { echo "CONTENT-CHECK: nm failed on $o"; fail=1; continue; }
+    [ ! -s "$ERRF" ] || { echo "CONTENT-CHECK: nm reported on $o: $(head -3 "$ERRF")"; fail=1; continue; }
     if grep -qE ' [A-Za-z] (X86FuncMappings|X86Continuations|X86CodeBase|X86CodeEnd|X86EntryPoint)$|__imp__sub_[0-9A-Fa-f]{8}$' <<<"$syms"; then
         echo "CONTENT-CHECK: generated code symbols defined in $o"; fail=1; continue; fi
     subs=$(grep -E ' [A-Za-z] sub_[0-9A-Fa-f]{8}$' <<<"$syms" || true)
@@ -126,6 +132,8 @@ while IFS= read -r -d '' o; do
     files=$(find -L src sdk/runtime -name "$src" -type f 2>/dev/null || true)
     [ -n "$files" ] || { echo "CONTENT-CHECK: no hand-written source $src for $o"; fail=1; continue; }
 done < <(find "$STAGE" -type f \( -name '*.o' -o -name '*.a' \) -print0)
+# 4b. the test hook of the first-start driver (CS_DXC_URL) must not be in the release program
+if grep -qa 'CS_DXC_URL' "$STAGE/crimsonskies"; then echo "CONTENT-CHECK: crimsonskies contains the CS_DXC_URL test hook (XBE_FIRST_START_TEST_HOOKS was on)"; fail=1; fi
 # 5. nothing of the builder's
 leak=$(grep -rlaF -e "$HOME" "$STAGE" || true)
 [ -z "$leak" ] || { echo "CONTENT-CHECK: the builder's home folder ($HOME) appears in:"; echo "$leak"; fail=1; }

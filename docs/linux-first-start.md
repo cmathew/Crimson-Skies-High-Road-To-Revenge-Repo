@@ -84,3 +84,20 @@ Build and run `xbe_recomp` on Linux; PIC cost of the .so (every cross-module cal
 the replay harness before choosing .so over a linked-in exe built by a user-side `clang++` link of the same objects,
 which avoids PIC and the export problem at the price of relinking the exe on the player's machine); where the launcher
 or AppImage puts the cache (AppImage is read only); the progress UI without a window.
+
+## Where the first start and the game write (M4c: portable by default)
+
+One rule, in `sdk/runtime/linux/paths_linux.cpp`, used by the first-start driver (`crimsonskies`), the game program it
+builds and starts, the crash handler, the shader cache, screenshots and the DXC fetch (all take `DataDir()`). Order:
+
+1. `RECOMPLAUNCHER_DATA` (the launcher's `{data}`): everything there, settings included.
+2. `portable.txt` beside the install: everything directly in the install folder (the older switch, kept).
+3. `<install>/data/`, when the install folder is writable (the default; nothing leaves the folder): `gamecode/` (the built
+   game, stamp, build.log), `dxc/`, `hdd/` (saves), `logs/`, `screenshots/`, `shadercache/`, `settings.toml`.
+4. A read-only install falls back to the XDG folders: `$XDG_DATA_HOME/CrimsonSkies` (default `~/.local/share`) and
+   `$XDG_CONFIG_HOME/CrimsonSkies` for settings.
+
+"The install" is the driver's own folder. The driver passes it to the game as `CS_APP_DIR` because the built game lives in
+`data/gamecode/`, so the game reaches the same answer. The check is `access()` only (nothing is created while deciding).
+The manifest's `{data}` is rule 1 under the launcher. The Windows build is already portable (`app::ExeDir()` in
+`sdk/runtime/app/main.cpp`: logs, hdd and settings beside the exe) and none of its files changed.
