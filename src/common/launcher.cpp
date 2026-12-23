@@ -611,7 +611,11 @@ std::string Value(int row) {
                 if (c.value == s.Separation()) return c.label;
             std::snprintf(b, sizeof b, "%.1f%%", s.Separation() / 10.0);
             return b;
-        case kStereoCrosshair: return kCrosshairDepths[IndexOf(kCrosshairDepths, s.stereo_crosshair_depth < 0 ? 999u : uint32_t(s.stereo_crosshair_depth))].label;
+        case kStereoCrosshair:  // a value set in the file between the presets shows as itself
+            for (const Choice& c : kCrosshairDepths)
+                if (c.value == (s.stereo_crosshair_depth < 0 ? 999u : uint32_t(s.stereo_crosshair_depth))) return c.label;
+            std::snprintf(b, sizeof b, "%d%%", s.stereo_crosshair_depth);
+            return b;
         case kLeiaLinear: return s.leiasr_linear_weave ? "Linear light" : "Gamma (as 1.23)";
         case kStereoReset:  // what a reset changes
             std::snprintf(b, sizeof b, "Depth %.1f%%, convergence %u, HUD %u%%", s.Separation() / 10.0,
@@ -713,8 +717,12 @@ void Change(int row, int d) {
             s.Separation() = s.stereo_mode == stereo::kOpenXR ? Step(kXrDepths, s.Separation(), d) : Step(kStereoDepths, s.Separation(), d);
             break;
         case kStereoCrosshair: {
-            uint32_t v = Step(kCrosshairDepths, s.stereo_crosshair_depth < 0 ? 999u : uint32_t(s.stereo_crosshair_depth), d);
-            s.stereo_crosshair_depth = v == 999 ? -1 : int32_t(v);
+            int32_t& c = s.stereo_crosshair_depth;
+            if (c > 0 && c < 100) c = d > 0 ? 100 : 0;  // between the presets: the next one in the direction pressed
+            else {
+                uint32_t v = Step(kCrosshairDepths, c < 0 ? 999u : uint32_t(c), d);
+                c = v == 999 ? -1 : int32_t(v);
+            }
             break;
         }
         case kLeiaLinear: s.leiasr_linear_weave = !s.leiasr_linear_weave; break;
