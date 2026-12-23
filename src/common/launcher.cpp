@@ -475,7 +475,7 @@ const char* Note(int row) {
         case kAntiAlias: return "FXAA smooths jagged edges for almost no cost. Pairs with supersampling.";
         case kStereo: return "Stereoscopic 3D, for 3D TVs, AR glasses and glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 in game.";
         case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
-        case kStereoCrosshair: return "How deep the crosshair sits in 3D. Automatic: the horizon, and the screen on a LeiaSR display (VR headset: always the horizon). Over a marked target it follows the target.";
+        case kStereoCrosshair: return "Crosshair depth in 3D. Automatic: horizon, screen on LeiaSR. A marked target sets its own depth.";
         case kLeiaLinear: return "LeiaSR (experimental): weave the two views in linear light, which ghosts less. Off is the 1.23 look.";
         case kCheatMenu: return "Unlimited health, ammo, boost, money and tokens, all planes, and the cheat keys in game. Enter opens them.";
         case kVrMenu: return "The VR headset settings: head look, the HUD, the camera distance and the picture sharpness. Enter opens them.";
