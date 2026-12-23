@@ -1,0 +1,64 @@
+Crimson Skies: High Road to Revenge - Linux (experimental)
+==========================================================
+
+An unofficial native port of the original Xbox game, made by static recompilation. This archive holds no game data
+and none of the game's code: the game's program is built on YOUR computer, once, from YOUR copy of the disc.
+
+What you need
+  - a 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, SteamOS and newer) and a Vulkan graphics
+    driver (Mesa or NVIDIA)
+  - clang 16 or newer. On Ubuntu and Debian: sudo apt install clang lld   (Fedora: sudo dnf install clang lld)
+    gcc cannot build the game. If your clang has another name, start with CXX=/path/to/clang++
+  - curl, tar and sha256sum (on every normal install; used once to fetch Microsoft's shader compiler)
+  - about 1 GB of free disk space while it builds, and an internet connection for that first start
+  - your own disc image (.iso) of Crimson Skies: High Road to Revenge for the original Xbox, USA retail (MS-033),
+    or a folder holding its extracted files with default.xbe
+
+Start it
+  1. Unpack the archive anywhere you can write (the folder is only read, never written to).
+  2. In a terminal inside the unpacked folder:
+         ./crimsonskies --game /path/to/your-disc.iso
+  3. The first start takes a few minutes (about half a minute on a fast 16-core PC): it translates the game's code,
+     fetches Microsoft's shader compiler (DXC, 12 MB, checked against a fixed checksum), compiles and links. It
+     prints "progress" lines as it goes. Every later start goes straight into the game.
+  The build is done again by itself when the disc image, the game version or your compiler changes.
+  Options for the driver: --rebuild (build again), --build-only (build, do not start). Any other option goes to
+  the game: --renderer null|vulkan (vulkan is the default), --audio null|sdl, --seconds N (quit after N seconds).
+
+Where files go
+  Everything is written under ~/.local/share/CrimsonSkies (or $XDG_DATA_HOME/CrimsonSkies):
+    gamecode/   the game's program made on your computer, and build.log
+    dxc/        the shader compiler
+    hdd/        the game's saves (hdd/E/UDATA)
+    logs/       one log per run (send the newest one, and crash.txt if there is one, with a bug report)
+    screenshots/ pictures taken with F12, shadercache/ compiled shaders
+  Put a file named portable.txt beside crimsonskies to keep everything in this folder instead, or set
+  RECOMPLAUNCHER_DATA to a folder of your choice. Deleting the gamecode folder only makes the next start rebuild.
+
+With RecompLauncher
+  RecompLauncher (https://recomplauncher.com) installs this archive, runs "Set Up" (the build above, with a progress
+  bar), then starts the game. It shows your saves, logs and screenshots folders. The same needs apply: install clang
+  first, or Set Up stops and says so.
+
+If something goes wrong
+  - "clang not found": install clang 16 or newer (see above), then start again.
+  - "is not a release this version supports": the disc image is not the USA retail game (MS-033).
+  - A failed build keeps the compiler's messages in gamecode/build.log.
+  - Linux support is new. So far it has been tested on one PC (Ubuntu 24.04 under WSL2); real graphics cards,
+    sound hardware, SteamOS and other distributions are not yet tested, and it may not work. Please report what
+    you find at https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/issues with the newest log.
+  The Windows-only extras (launcher settings page, AI cutscenes and textures, Store import, VR, stereoscopic 3D)
+  are not part of the Linux build yet. See README.txt of the Windows release for the game's features.
+
+Credits and licenses
+  AI-assisted: the code, build scripts, debugging and documentation were written by Claude (Anthropic's AI, via
+  Claude Code), directed and play-tested by nacholuver1.
+  Built on Xbox XBE Recomp by TGP482 (https://github.com/TGP482/XboxXBERecomp), with fixes from its open pull
+  requests by maxscipio, paulohenriquesn and yacineolivier-maker. The Linux build is adapted from falk's headless
+  Linux harness for this game (https://github.com/falk/crimson-skies-hrr-nx, MIT).
+  Shaders are compiled with Microsoft's DirectX Shader Compiler (https://github.com/microsoft/DirectXShaderCompiler,
+  LLVM Release License with Microsoft's terms), fetched from Microsoft's own release on your computer and not part
+  of this archive. The window, input and sound use SDL3 (https://libsdl.org, zlib license), linked in. The game's
+  code is built with your own clang/LLVM (Apache-2.0 with LLVM exceptions).
+  Full notices: THIRD_PARTY_NOTICES.txt and the licenses folder.
+  Crimson Skies is a trademark of Microsoft; this project is not affiliated with or endorsed by Microsoft.
