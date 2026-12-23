@@ -30,8 +30,16 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         src/common/widescreen.cpp src/common/frame_rate.cpp src/common/cheats.cpp src/common/head_look.cpp
         src/common/draw_distance.cpp src/common/view_cull.cpp src/common/maneuver.cpp src/linux/game_info_linux.cpp
         src/linux/text_art_linux.cpp src/linux/kbm_linux.cpp)
+    # the other xbe the build accepts: the retail one with the media patch of extract-xiso (src/common/game_info.cpp)
+    set(XBE_EXTRA_SHA1 65f5d29d6ea165fdee110790040a569ca2aa6a5f)
     add_xbe_image_linux(CrimsonSkies default.xbe ${LINUX_HOST_SOURCES})
-    target_compile_definitions(CrimsonSkies PRIVATE CS_VERSION="${PROJECT_VERSION}")
+    target_compile_definitions(CrimsonSkies_host PRIVATE CS_VERSION="${PROJECT_VERSION}")
+    # with -DXBE_BUILD_RECOMP=ON: <build>/dist, the folder a player's copy ships (the driver that builds the game's code
+    # on first start, xbe_recomp, the recipe); no generated code in it
+    if(XBE_BUILD_RECOMP)
+        add_xbe_first_start_linux(CrimsonSkies-game ${CMAKE_CURRENT_SOURCE_DIR}/config/game.toml
+            ${CMAKE_CURRENT_SOURCE_DIR}/sdk/xdk)
+    endif()
     return()
 endif()
 
