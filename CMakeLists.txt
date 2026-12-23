@@ -26,6 +26,10 @@ endif()
 # Windows, a stand-in GameInfo; the Windows launcher, updater, keyboard and mouse and the rest stay out
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     include(${SDK}/cmake/XbeRecomp-linux.cmake)
+    # tools/ci_linux.sh: first only the recompiler, which then makes the folder XBE_GEN_DIR names
+    if(XBE_RECOMP_ONLY)
+        return()
+    endif()
     set(LINUX_HOST_SOURCES
         src/common/widescreen.cpp src/common/frame_rate.cpp src/common/cheats.cpp src/common/head_look.cpp
         src/common/draw_distance.cpp src/common/view_cull.cpp src/common/maneuver.cpp src/linux/game_info_linux.cpp
