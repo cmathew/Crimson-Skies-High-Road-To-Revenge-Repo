@@ -45,6 +45,13 @@ F12 in 3D saves the pair of views, for LeiaSR too.
 - **Sky.** What is drawn without a depth buffer gets the parallax of infinity, however near the title models it.
 - **Markers.** Target brackets, objective markers and the aim point are 2D. They get the parallax of the point in the
   world they mark (`NoteAnchors` in `src/common/widescreen.cpp`).
+- **Eyes drawn in runs.** The right eye's draws are recorded into a command list of their own and run after the left
+  eye's run of draws, so the targets change a few times a frame instead of twice per draw. The two lists are joined
+  before anything those draws use changes: any barrier on the left eye's list, a clear, a copy, a depth copy, a submit,
+  Present. The right eye's draw takes the very textures the left eye's bound. `XBE_EYE_RUNS=0` draws the eyes in turn,
+  to compare. In a headset the eyes are drawn in turn unless it is `1`: runs are not tested there yet.
 - **Convergence.** The nearest distance is measured from the depth buffer on the GPU and read back a few frames later.
 
-3D draws everything in view twice, so it costs about twice the GPU time.
+3D draws everything in view twice. In Sea Haven, with each eye drawn at 4K on an RTX 5090 and no frame cap, the same
+frame runs at 171 fps, against 55 fps with the eyes drawn in turn. With `XBE_PERF=1 XBE_LOG=1` the log shows the
+graphics card's time per frame, target binds and eye list joins.
