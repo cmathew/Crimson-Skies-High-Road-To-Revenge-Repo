@@ -21,6 +21,20 @@ else()
     FetchContent_MakeAvailable(xbe_sdk)
     set(SDK ${xbe_sdk_SOURCE_DIR})
 endif()
+
+# Linux (milestone M0, headless): the runtime and the generated code in one executable, the game's hooks that need no
+# Windows, a stand-in GameInfo; the Windows launcher, updater, keyboard and mouse and the rest stay out
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    include(${SDK}/cmake/XbeRecomp-linux.cmake)
+    set(LINUX_HOST_SOURCES
+        src/common/widescreen.cpp src/common/frame_rate.cpp src/common/cheats.cpp src/common/head_look.cpp
+        src/common/draw_distance.cpp src/common/view_cull.cpp src/common/maneuver.cpp src/linux/game_info_linux.cpp
+        src/linux/text_art_linux.cpp src/linux/kbm_linux.cpp)
+    add_xbe_image_linux(CrimsonSkies default.xbe ${LINUX_HOST_SOURCES})
+    target_compile_definitions(CrimsonSkies PRIVATE CS_VERSION="${PROJECT_VERSION}")
+    return()
+endif()
+
 include(${SDK}/cmake/XbeRecomp.cmake)
 
 file(GLOB XBE_HOST_SOURCES CONFIGURE_DEPENDS src/*/*.cpp)

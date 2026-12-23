@@ -138,6 +138,13 @@ The updater and the AI-cutscene setup unpack zips with [miniz](https://github.co
 Copyright 2013-2014 RAD Game Tools and Valve Software, Copyright 2010-2014 Rich Geldreich and Tenacious Software
 LLC), vendored in `third_party/miniz/` with its LICENSE file.
 
+## falk/crimson-skies-hrr-nx (MIT)
+
+The Linux headless build (`sdk/runtime/linux/`, `sdk/runtime/compat/`, the POSIX branches in `sdk/runtime/kernel/`) is
+adapted from falk's headless Linux harness in https://github.com/falk/crimson-skies-hrr-nx (MIT, "Copyright (c) 2026
+nacholuver1" in its LICENSE, a fork of this project): the Winsock and DXGI compatibility headers, the null renderer
+and audio, and the memory, thread and disc ideas. Ported onto this project's newer sources, not copied over.
+
 ## Projects studied (no code taken)
 
 These informed the work; nothing was copied from them unless listed above.
