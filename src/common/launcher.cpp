@@ -183,6 +183,7 @@ const Choice kStereos[] = {{stereo::kOff, "Off"}, {stereo::kSideBySide, "Side by
                            {stereo::kLeiaSR, "LeiaSR (glasses-free, experimental)"},
                            {stereo::kOpenXR, "VR headset (OpenXR, experimental)"}};
 const Choice kStereoDepths[] = {{10, "Low"}, {25, "Normal"}, {40, "High"}, {60, "Very high"}};
+const Choice kCrosshairDepths[] = {{999, "Automatic"}, {0, "Screen"}, {100, "Horizon"}};  // 999 is the setting's -1
 const Choice kXrDepths[] = {{1, "Low"}, {3, "Normal"}, {6, "High"}, {10, "Very high"}};  // the headset needs far less
 const Choice kXrHudSizes[] = {{40, "40%"}, {50, "50%"}, {60, "60%"}, {70, "70%"}, {80, "80%"}, {100, "Game size"}};
 const Choice kXrCamBacks[] = {{0, "Game distance"}, {6, "6"}, {12, "12"}, {16, "16"}, {24, "24"}, {40, "40"}};
@@ -203,7 +204,7 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoCrosshair, kLeiaLinear, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
            kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack,
            kDisplayMenu, kGraphicsMenu, kPicturesMenu, kStereoMenu, kControlsMenu, kSoundMenu, kRows };
 
@@ -224,7 +225,7 @@ const Page kPages[] = {
      {kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kFov, kDraw, kSway, kVrBack}},
     {kPicturesMenu, kMainPage, "SHARPER PICTURES AND TEXT",
      {kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVrBack}},
-    {kStereoMenu, kMainPage, "3D AND VR", {kStereo, kStereoDepth, kStereoReset, kVrMenu, kVrBack}},
+    {kStereoMenu, kMainPage, "3D AND VR", {kStereo, kStereoDepth, kStereoCrosshair, kLeiaLinear, kStereoReset, kVrMenu, kVrBack}},
     {kVrMenu, kStereoPage, "VR SETTINGS",
      {kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kVrBack}},
     {kControlsMenu, kMainPage, "CONTROLS",
@@ -374,6 +375,8 @@ const char* Label(int row) {
         case kAntiAlias: return "Anti-aliasing";
         case kStereo: return "3D display";
         case kStereoDepth: return "3D depth";
+        case kStereoCrosshair: return "Crosshair depth";
+        case kLeiaLinear: return "LeiaSR light";
         case kStereoReset: return "Reset 3D depth";
         case kVrMenu: return "VR settings";
         case kDisplayMenu: return "Display";
@@ -472,6 +475,8 @@ const char* Note(int row) {
         case kAntiAlias: return "FXAA smooths jagged edges for almost no cost. Pairs with supersampling.";
         case kStereo: return "Stereoscopic 3D, for 3D TVs, AR glasses and glasses-free displays (Acer SpatialLabs, Samsung Odyssey 3D). F11 in game.";
         case kStereoDepth: return "How far apart the two eyes are. In game: Ctrl+F1/F2 depth, Ctrl+F3/F4 what is level with the screen.";
+        case kStereoCrosshair: return "How deep the crosshair sits in 3D. Automatic: the horizon, and the screen on a LeiaSR display (VR headset: always the horizon). Over a marked target it follows the target.";
+        case kLeiaLinear: return "LeiaSR (experimental): weave the two views in linear light, which ghosts less. Off is the 1.23 look.";
         case kCheatMenu: return "Unlimited health, ammo, boost, money and tokens, all planes, and the cheat keys in game. Enter opens them.";
         case kVrMenu: return "The VR headset settings: head look, the HUD, the camera distance and the picture sharpness. Enter opens them.";
         case kVrBack: return "Back to the previous page. Esc or B does the same.";
@@ -606,6 +611,8 @@ std::string Value(int row) {
                 if (c.value == s.Separation()) return c.label;
             std::snprintf(b, sizeof b, "%.1f%%", s.Separation() / 10.0);
             return b;
+        case kStereoCrosshair: return kCrosshairDepths[IndexOf(kCrosshairDepths, s.stereo_crosshair_depth < 0 ? 999u : uint32_t(s.stereo_crosshair_depth))].label;
+        case kLeiaLinear: return s.leiasr_linear_weave ? "Linear light" : "Gamma (as 1.23)";
         case kStereoReset:  // what a reset changes
             std::snprintf(b, sizeof b, "Depth %.1f%%, convergence %u, HUD %u%%", s.Separation() / 10.0,
                           s.stereo_convergence, s.stereo_hud_depth);
@@ -705,6 +712,12 @@ void Change(int row, int d) {
         case kStereoDepth:
             s.Separation() = s.stereo_mode == stereo::kOpenXR ? Step(kXrDepths, s.Separation(), d) : Step(kStereoDepths, s.Separation(), d);
             break;
+        case kStereoCrosshair: {
+            uint32_t v = Step(kCrosshairDepths, s.stereo_crosshair_depth < 0 ? 999u : uint32_t(s.stereo_crosshair_depth), d);
+            s.stereo_crosshair_depth = v == 999 ? -1 : int32_t(v);
+            break;
+        }
+        case kLeiaLinear: s.leiasr_linear_weave = !s.leiasr_linear_weave; break;
         case kUpscaler: s.fsr = !s.fsr; break;
         case kSharpen: s.sharpening = Step(kSharpens, s.sharpening, d); break;
         case kFiltering: s.aniso = Step(kAniso, s.aniso, d); break;

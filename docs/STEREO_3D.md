@@ -30,7 +30,7 @@ If the display is connected or switched on after the game started, press F11 twi
 | Ctrl+F3 / Ctrl+F4 | convergence: the distance level with the screen, closer / farther |
 | Ctrl+F5 / Ctrl+F6 | HUD depth: at the screen / deeper |
 | Ctrl+F7 | swap the eyes |
-| Ctrl+F8 | separation, convergence and HUD depth back to their defaults (also in the launcher: Reset 3D depth) |
+| Ctrl+F8 | separation, convergence, HUD depth and crosshair depth back to their defaults (also in the launcher: Reset 3D depth) |
 
 F12 in 3D saves the pair of views, for LeiaSR too.
 
@@ -46,6 +46,11 @@ F12 in 3D saves the pair of views, for LeiaSR too.
 - **Sky.** What is drawn without a depth buffer gets the parallax of infinity, however near the title models it.
 - **Markers.** Target brackets, objective markers and the aim point are 2D. They get the parallax of the point in the
   world they mark (`NoteAnchors` in `src/common/widescreen.cpp`).
+- **Crosshair.** The crosshair goes as deep as a marked target under it, otherwise as `stereo_crosshair_depth` says: the
+  horizon by default, the screen on a LeiaSR display (its eyes' pictures leak into each other, so a crosshair at the
+  horizon is the widest double image of the frame). A VR headset always uses the horizon.
+- **LeiaSR light.** The views are woven in linear light (`leiasr_linear_weave`, on by default), which takes the other
+  eye's leaked light out and ghosts bright edges less. Off is the look of version 1.23. The log says which at each change.
 - **Eyes drawn in runs.** The right eye's draws are recorded into a command list of their own and run after the left
   eye's run of draws, so the targets change a few times a frame instead of twice per draw. The two lists are joined
   before anything those draws use changes: any barrier on the left eye's list, a clear, a copy, a depth copy, a submit,

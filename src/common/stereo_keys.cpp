@@ -41,6 +41,7 @@ void ResetDepth() {
     s.stereo_convergence = defaults.stereo_convergence;
     s.stereo_auto_convergence = defaults.stereo_auto_convergence;
     s.stereo_hud_depth = defaults.stereo_hud_depth;
+    s.stereo_crosshair_depth = defaults.stereo_crosshair_depth;
 }
 
 namespace {
@@ -106,7 +107,7 @@ bool Adjust(uintptr_t key) {
             return true;
         case VK_F8:
             ResetDepth();
-            app::PostNote("3D depth, convergence and HUD reset to default");
+            app::PostNote("3D depth, convergence, HUD and crosshair reset to default");
             return true;
         default: return false;
     }
