@@ -53,8 +53,12 @@ Needs Windows 10 or 11, 64-bit, and a Direct3D 12 GPU. The player guide is [rele
 
 ### Steam Deck and Linux
 
-There is no native Linux build (the SDK targets Windows), but the Windows build runs under Proton, at a steady
-60 fps on the Steam Deck:
+**Linux PC, testers wanted:** there is an experimental native Linux build,
+[the 1.26.0 Linux test release](https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/releases/tag/v1.26.0-linux-test1).
+It has not been run with a real graphics card or real sound, and flying and missions are untested. Its release notes
+say what you need and what to report. It does not support the Steam Deck or SteamOS yet.
+
+**Steam Deck:** use the Windows build, which runs under Proton at a steady 60 fps (it also works on a Linux PC):
 
 1. In Desktop Mode, extract the zip with **Ark** (Extract archive here) and check that `CrimsonSkies.exe` sits
    next to the `assets`, `compiler` and `licenses` folders. Some SteamOS unzip tools flatten the folders.
