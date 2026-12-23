@@ -5,10 +5,17 @@ An unofficial native port of the original Xbox game, made by static recompilatio
 and none of the game's code: the game's program is built on YOUR computer, once, from YOUR copy of the disc.
 
 What you need
-  - a 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, SteamOS and newer) and a Vulkan graphics
+  - a 64-bit Linux with glibc 2.35 or newer (Ubuntu 22.04, Debian 12 and newer) and a Vulkan graphics
     driver (Mesa or NVIDIA)
-  - clang 16 or newer. On Ubuntu and Debian: sudo apt install clang lld   (Fedora: sudo dnf install clang lld)
-    gcc cannot build the game. If your clang has another name, start with CXX=/path/to/clang++
+  - clang 16 or newer and your system's C++ development files (gcc cannot build the game):
+      Ubuntu 24.04 or newer, Debian 13 or newer:  sudo apt install clang build-essential
+      Debian 12:                                  sudo apt install clang-16 build-essential
+      Ubuntu 22.04:  its own clang is too old. Install clang 18 from https://apt.llvm.org, then
+                     sudo apt install build-essential
+      Fedora:                                     sudo dnf install clang gcc-c++
+      Arch:                                       sudo pacman -S clang base-devel
+    Only clang 19 has been tested so far. If your clang has another name, start with CXX=/path/to/clang++
+  - SteamOS / Steam Deck: this Linux version does not support it yet. Use the Windows version through Proton.
   - curl, tar and sha256sum (on every normal install; used once to fetch Microsoft's shader compiler)
   - about 1 GB of free disk space while it builds, and an internet connection for that first start
   - your own disc image (.iso) of Crimson Skies: High Road to Revenge for the original Xbox, USA retail (MS-033),
@@ -44,9 +51,11 @@ With RecompLauncher
   first, or Set Up stops and says so.
 
 If something goes wrong
-  - "clang not found": install clang 16 or newer (see above), then start again.
+  - "clang is needed" or "cannot build a test program": install what is listed above, then start again. If the
+    message says "cannot find -lstdc++", also install libstdc++-NN-dev, NN being your newest gcc (e.g. 12 or 14).
   - "is not a release this version supports": the disc image is not the USA retail game (MS-033).
-  - A failed build keeps the compiler's messages in gamecode/build.log.
+  - A failed build keeps the compiler's messages in data/gamecode/build.log (or trial.log). Send it with a report:
+    it names your system and compiler.
   - Linux support is new. So far it has been tested on one PC (Ubuntu 24.04 under WSL2); real graphics cards,
     sound hardware, SteamOS and other distributions are not yet tested, and it may not work. Please report what
     you find at https://github.com/nacholuver1/Crimson-Skies-High-Road-To-Revenge-Repo/issues with the newest log.

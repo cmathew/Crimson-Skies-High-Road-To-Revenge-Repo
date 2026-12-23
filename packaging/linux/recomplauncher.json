@@ -22,7 +22,7 @@
   },
   "system": {
     "linux": { "glibc": "2.35", "graphics": { "vulkan": "1.3" } },
-    "notes": "Needs clang 16 or newer (for example: sudo apt install clang lld), curl and tar. The game's code is built on this computer from your own disc, once."
+    "notes": "Needs clang 16 or newer with C++ development files (see README-linux.txt for your system; SteamOS is not supported yet), curl and tar. The game's code is built on this computer from your own disc, once."
   },
   "saves": ["{data}/hdd/E/UDATA"],
   "config": [
