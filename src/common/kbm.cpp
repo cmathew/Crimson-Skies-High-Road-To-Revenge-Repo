@@ -25,6 +25,7 @@
 #include <toml++/toml.hpp>
 
 #include "app/app.h"
+#include "capture.h"
 #include "core/input.h"
 #include "imgui.h"
 
@@ -316,7 +317,8 @@ void Pad(int port, input::Pad& p) {
     // the mouse's virtual stick: moving the mouse pushes it (up is stick up), it recentres on its own. It is the left
     // stick (steering: right turns right, up pushes the nose down) or, chosen in mouse_mode or while the hold key is
     // down, the right stick (roll, speed and the maneuvers: mouse down flicks it down for an Immelmann)
-    bool right = g_mouse_mode == kMouseRight || Down(kMouseRightHold);
+    // the capture camera looks around with the mouse, whatever it does in flight
+    bool right = g_mouse_mode == kMouseRight || Down(kMouseRightHold) || capture::Active();
     bool moves = right || g_mouse_mode == kMouseLeft;
     if (moves) {
         float k = float(g_mouse ? g_mouse : 100) / 100.0f / kCountsForFull;  // 0: an older settings file's "off"

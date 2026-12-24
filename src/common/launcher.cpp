@@ -13,6 +13,7 @@
 #include "ai_movies.h"
 #include "hotas.h"
 #include "kbm.h"
+#include "max_detail.h"
 #include "stereo_keys.h"
 #include "store_job.h"
 #include "store_import.h"
@@ -193,6 +194,7 @@ const Choice kAniso[] = {{0, "Game default"}, {2, "2x"}, {4, "4x"}, {8, "8x"}, {
 const Choice kFps[] = {{30, "30 (original)"}, {60, "60"}, {120, "120"}, {144, "144"}, {165, "165"}, {240, "240"}};
 const Choice kFovs[] = {{80, "80%"}, {90, "90%"}, {100, "100% (original)"}, {110, "110%"}, {120, "120%"}, {130, "130%"}};
 const Choice kDraws[] = {{100, "100% (original)"}, {150, "150%"}, {200, "200%"}, {300, "300%"}, {400, "400%"}};
+const Choice kFogs[] = {{100, "100% (original)"}, {150, "150%"}, {200, "200%"}, {300, "300%"}, {400, "400%"}, {600, "600%"}, {1000, "1000%"}};
 const Choice kSways[] = {{0, "Off"}, {25, "25%"}, {50, "50%"}, {75, "75%"}, {100, "100% (original)"}};
 const Choice kDevices[] = {{0, "Auto"}, {1, "Controller"}, {2, "Keyboard and mouse"}};
 const Choice kKeyPlayers[] = {{1, "Player 1"}, {2, "Player 2"}, {3, "Player 3"}, {4, "Player 4"}};
@@ -204,7 +206,7 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
                              {7, "Korean (text)"}, {8, "Chinese, traditional (text)"}};
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
-enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoCrosshair, kLeiaLinear, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVsync, kFrameRate, kFov, kDraw, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
+enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoCrosshair, kLeiaLinear, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVsync, kFrameRate, kFov, kDraw, kMaxDetail, kFog, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
            kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack,
            kDisplayMenu, kGraphicsMenu, kPicturesMenu, kStereoMenu, kControlsMenu, kSoundMenu, kRows };
 
@@ -222,7 +224,7 @@ const Page kPages[] = {
     {kDisplayMenu, kMainPage, "DISPLAY",
      {kDisplayMode, kResolution, kAspect, kHud, kVsync, kFrameRate, kFpsCounter, kVrBack}},
     {kGraphicsMenu, kMainPage, "GRAPHICS",
-     {kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kFov, kDraw, kSway, kVrBack}},
+     {kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kFov, kDraw, kMaxDetail, kFog, kSway, kVrBack}},
     {kPicturesMenu, kMainPage, "SHARPER PICTURES AND TEXT",
      {kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVrBack}},
     {kStereoMenu, kMainPage, "3D AND VR", {kStereo, kStereoDepth, kStereoCrosshair, kLeiaLinear, kStereoReset, kVrMenu, kVrBack}},
@@ -406,6 +408,8 @@ const char* Label(int row) {
         case kFrameRate: return "Frame rate";
         case kFov: return "Field of view";
         case kDraw: return "Draw distance";
+        case kMaxDetail: return "Maximum detail";
+        case kFog: return "Fog distance";
         case kHud: return "HUD";
         case kSway: return "Camera sway";
         case kFpsCounter: return "FPS counter";
@@ -524,6 +528,8 @@ const char* Note(int row) {
         case kSway: return "The camera's turbulence sway. Lower it if the motion makes you feel sick.";
         case kFov: return "How much of the world you see. Wider can help with motion sickness.";
         case kDraw: return "How far ahead the level is drawn. Higher shows distant things sooner and costs speed on big levels.";
+        case kMaxDetail: return "Trees, rocks and other small scenery never shrink away, and the level is drawn much further.";
+        case kFog: return "How far away the haze is. Higher clears the view and shows more of the distance.";
         case kHud: return "On wide screens: Fit keeps the HUD and menus in shape, centered. Stretch fills the width.";
         case kFpsCounter: return "Frame rate in the corner. F2 shows or hides it in game.";
         case kDevice: return "Auto: both work, and the controller only vibrates when you used it last.";
@@ -662,6 +668,14 @@ std::string Value(int row) {
             std::snprintf(b, sizeof b, "%u%%", v);
             return b;
         }
+        case kMaxDetail: return max_detail::g_on ? "On" : "Off (original)";
+        case kFog: {  // a value from settings.toml between the presets shows as itself
+            uint32_t v = max_detail::Fog();
+            for (const Choice& c : kFogs)
+                if (c.value == v) return c.label;
+            std::snprintf(b, sizeof b, "%u%%", v);
+            return b;
+        }
         case kHud: return s.fit_hud ? "Fit" : "Stretch";
         case kFpsCounter: return fps_overlay::g_show ? "On" : "Off";
         case kDevice: return kDevices[IndexOf(kDevices, kbm::g_device)].label;
@@ -751,6 +765,8 @@ void Change(int row, int d) {
         case kSway: frame_rate::g_sway = Step(kSways, std::min(frame_rate::g_sway, 100u), d); break;
         case kFov: widescreen::g_fov = Step(kFovs, widescreen::Fov(), d); break;
         case kDraw: widescreen::g_draw_distance = Step(kDraws, widescreen::DrawDistance(), d); break;
+        case kMaxDetail: max_detail::g_on = !max_detail::g_on; break;
+        case kFog: max_detail::g_fog = Step(kFogs, max_detail::Fog(), d); break;
         case kHud: s.fit_hud = !s.fit_hud; break;
         case kFpsCounter: fps_overlay::g_show = !fps_overlay::g_show; break;
         case kDevice: kbm::g_device = Step(kDevices, kbm::g_device, d); break;

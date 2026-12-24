@@ -85,6 +85,9 @@ texture filtering, texture packs, video upscaling, vsync, frame rate, FPS counte
 | `game_fps` | 30 (the original) to 240; 60 by default. The renderer's `fps_cap` is raised to match. |
 | `camera_sway` | the camera's turbulence sway in percent, 0 (off) to 100 (the original, default) |
 | `draw_distance` | how far ahead the level is drawn, in percent of the original far clip: 100 (default) to 400. Higher shows distant things sooner and costs speed on big levels. |
+| `max_detail` | on by default: trees, rocks, lamp posts and other small scenery, and flocks of birds, are drawn at any distance instead of shrinking away, and the level is drawn at least four times as far (20,000 units or more, past `draw_distance`). Costs speed on big levels; off is the original. |
+| `fog_distance` | how far away the fog is, in percent of the original: 100 (default) to 1000. The original fog hides most of the distance `max_detail` adds; raise this to see it. |
+| (key) | **F4** in flight: the capture camera, for screenshots and video. The camera stays where it is, the HUD is hidden, the world keeps moving, and the controls fly the camera: left stick moves, right stick or mouse looks, RT / LT rise and sink, Y fast, B slow, D-pad up / down zooms, D-pad left / right tilts, X levels it and resets the zoom. The plane flies on with its controls let go. F4 again, START or BACK ends it. |
 | `fov` | field of view in percent of the original, 80 to 130 (100 by default). On a widescreen output the 3D view fills the monitor's shape, 16:9 up to 32:9. |
 | `fit_hud` | on a widescreen output the HUD and menus keep their 4:3 shape and layout, centered (on by default); off stretches them to the width |
 | `show_fps` | FPS counter in the corner; **F2** toggles it in game |

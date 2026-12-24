@@ -1,5 +1,6 @@
 #include "app/app.h"
 #include "ai_movies.h"
+#include "capture.h"
 #include "cheats.h"
 #include "feedback.h"
 #include "fps_overlay.h"
@@ -7,6 +8,7 @@
 #include "hotas.h"
 #include "kbm.h"
 #include "launcher.h"
+#include "max_detail.h"
 #include "quit_box.h"
 #include "stereo_keys.h"
 #include "store_job.h"
@@ -63,7 +65,8 @@ void Startup() {
 // key and the cheat keys, then the mouse
 bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
     return quit_box::Message(hwnd, msg, wp, lp, result) || stereo_keys::Message(hwnd, msg, wp, lp, result) ||
-           fps_overlay::Message(hwnd, msg, wp, lp, result) || cheats::Message(hwnd, msg, wp, lp, result) ||
+           fps_overlay::Message(hwnd, msg, wp, lp, result) || capture::Message(hwnd, msg, wp, lp, result) ||
+           cheats::Message(hwnd, msg, wp, lp, result) ||
            kbm::Message(hwnd, msg, wp, lp, result);
 }
 
@@ -82,6 +85,7 @@ void Pad(int port, input::Pad& pad) {
     hotas::Pad(port, pad);  // a flight stick first: the keyboard and mouse add to it
     kbm::Pad(port, pad);
     quit_box::Pad(port, pad);  // may take the whole pad from the game
+    capture::Pad(port, pad);   // the capture camera takes it while it is on
     feedback::Pad(port, pad);
 }
 
@@ -122,6 +126,8 @@ const app::GameInfo app::kGame = {
                 {"crash_rumble", &feedback::g_crash, nullptr},         // collisions held and faded
                 {"fov", nullptr, &widescreen::g_fov},
                 {"draw_distance", nullptr, &widescreen::g_draw_distance},  // far clip, percent of the original
+                {"max_detail", &max_detail::g_on, nullptr},            // no object fades or shrinks away with distance
+                {"fog_distance", nullptr, &max_detail::g_fog},         // percent of the original
                 {"input_device", nullptr, &kbm::g_device},        // 0 auto, 1 controller, 2 keyboard and mouse
                 {"mouse_mode", nullptr, &kbm::g_mouse_mode},      // 0 off, 1 left stick, 2 right stick
                 {"mouse_sensitivity", nullptr, &kbm::g_mouse},    // percent
