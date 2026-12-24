@@ -14,6 +14,7 @@
 #include "hotas.h"
 #include "kbm.h"
 #include "max_detail.h"
+#include "pickups.h"
 #include "stereo_keys.h"
 #include "store_job.h"
 #include "store_import.h"
@@ -207,7 +208,7 @@ const Choice kLanguages[] = {{1, "English"}, {3, "German (text and voices)"}, {4
 const Choice kAudio[] = {{0, "Automatic"}, {1, "Stereo"}, {2, "5.1 surround"}, {3, "Mono"}};
 
 enum Row { kStart, kGame, kStore, kUpdate, kDisplayMode, kResolution, kAspect, kStereo, kStereoDepth, kStereoCrosshair, kLeiaLinear, kStereoReset, kVrMenu, kXrHeadLook, kXrLevel, kXrHudLock, kXrHudSize, kXrCamBack, kXrEyeHeight, kXrBoost, kRenderRes, kAntiAlias, kUpscaler, kSharpen, kFiltering, kTextures, kVideoUpscale, kAiMovies, kAiTextures, kSharpText, kVsync, kFrameRate, kFov, kDraw, kMaxDetail, kFog, kHud, kSway, kFpsCounter, kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash,
-           kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack,
+           kCheatMenu, kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kPickups, kAudioOut, kLanguage, kLauncherAtStart, kReset, kQuit, kVrBack,
            kDisplayMenu, kGraphicsMenu, kPicturesMenu, kStereoMenu, kControlsMenu, kSoundMenu, kRows };
 
 // the launcher's pages: the main list and one per group of related options, opened by its row
@@ -234,7 +235,7 @@ const Page kPages[] = {
      {kDevice, kKeyPlayer, kBindings, kMouseMode, kMouse, kMousePitch, kHotas, kHotasDead, kTriggers, kCrash, kVrBack}},
     {kSoundMenu, kMainPage, "SOUND AND LANGUAGE", {kAudioOut, kLanguage, kVrBack}},
     {kCheatMenu, kMainPage, "CHEATS",
-     {kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kVrBack}},
+     {kCheatHealth, kCheatAmmo, kCheatBoost, kCheatPlanes, kCheatMoney, kCheatTokens, kCheatKeys, kPickups, kVrBack}},
 };
 
 int g_page = kMainPage;
@@ -430,6 +431,7 @@ const char* Label(int row) {
         case kCheatMoney: return "Cheat: unlimited money";
         case kCheatTokens: return "Cheat: unlimited tokens";
         case kCheatKeys: return "Cheat keys in game";
+        case kPickups: return "Health and ammo pickups";
         case kAudioOut: return "Audio output";
         case kLanguage: return "Language";
         case kLauncherAtStart: return "Launcher at startup";
@@ -548,6 +550,7 @@ const char* Note(int row) {
         case kCheatPlanes: return "Every plane unlocked and upgradable. Your save keeps its own unlocks, plus any upgrades you buy.";
         case kCheatMoney: return "999,999 money and buying costs nothing. Your save keeps its real money.";
         case kCheatTokens: return "999 upgrade tokens and upgrades cost none. Your save keeps its real tokens.";
+        case kPickups: return "Off: none appear, in levels or from what you shoot down. Money and upgrade tokens stay.";
         case kCheatKeys: return "F5 health, F6 ammo, F7 boost, F8 planes, F9 money, F10 tokens turn each cheat on or off while you play.";
         case kAudioOut: return "Automatic follows your Windows speaker setup.";
         case kLanguage: return "The game's language. Korean and Chinese have English voices.";
@@ -698,6 +701,7 @@ std::string Value(int row) {
         case kCheatMoney: return cheats::g_money ? "On" : "Off";
         case kCheatTokens: return cheats::g_tokens ? "On" : "Off";
         case kCheatKeys: return cheats::g_keys ? "On" : "Off";
+        case kPickups: return pickups::g_health_ammo ? "On (original)" : "Off";
         case kAudioOut: return kAudio[IndexOf(kAudio, s.audio_output)].label;
         case kLanguage: return kLanguages[IndexOf(kLanguages, s.language)].label;
         case kLauncherAtStart: return g_show ? "On" : "Off";
@@ -785,6 +789,7 @@ void Change(int row, int d) {
         case kCheatMoney: cheats::g_money = !cheats::g_money; break;
         case kCheatTokens: cheats::g_tokens = !cheats::g_tokens; break;
         case kCheatKeys: cheats::g_keys = !cheats::g_keys; break;
+        case kPickups: pickups::g_health_ammo = !pickups::g_health_ammo; break;
         case kAudioOut: s.audio_output = Step(kAudio, s.audio_output, d); break;
         case kLanguage: s.language = Step(kLanguages, s.language, d); break;
         case kLauncherAtStart: g_show = !g_show; break;

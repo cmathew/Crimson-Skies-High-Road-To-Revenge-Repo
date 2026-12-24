@@ -33,7 +33,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(LINUX_HOST_SOURCES
         src/common/widescreen.cpp src/common/frame_rate.cpp src/common/cheats.cpp src/common/head_look.cpp
         src/common/draw_distance.cpp src/common/view_cull.cpp src/common/maneuver.cpp src/common/capture.cpp
-        src/common/max_detail.cpp src/linux/game_info_linux.cpp
+        src/common/max_detail.cpp src/common/pickups.cpp src/linux/game_info_linux.cpp
         src/linux/text_art_linux.cpp src/linux/kbm_linux.cpp)
     # the other xbe the build accepts: the retail one with the media patch of extract-xiso (src/common/game_info.cpp)
     set(XBE_EXTRA_SHA1 65f5d29d6ea165fdee110790040a569ca2aa6a5f)

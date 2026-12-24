@@ -9,6 +9,7 @@
 #include "kbm.h"
 #include "launcher.h"
 #include "max_detail.h"
+#include "pickups.h"
 #include "quit_box.h"
 #include "stereo_keys.h"
 #include "store_job.h"
@@ -141,7 +142,8 @@ const app::GameInfo app::kGame = {
                 {"cheat_planes", &cheats::g_planes, nullptr},     // every plane unlocked (not saved)
                 {"cheat_money", &cheats::g_money, nullptr},       // 999,999 money, spending costs nothing (not saved)
                 {"cheat_tokens", &cheats::g_tokens, nullptr},     // 999 upgrade tokens, upgrades cost none (not saved)
-                {"cheat_keys", &cheats::g_keys, nullptr}},        // F5-F10 toggle the cheats in game
+                {"cheat_keys", &cheats::g_keys, nullptr},         // F5-F10 toggle the cheats in game
+                {"health_ammo_pickups", &pickups::g_health_ammo, nullptr}},  // false: none appear
     .load = LoadMore,                      // reads more from the settings file's toml::table
     .save = SaveMore,                      // writes more into it
     .init = Startup,                      // after the settings load, before the window and boot
